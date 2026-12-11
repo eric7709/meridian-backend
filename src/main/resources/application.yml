@@ -1,0 +1,141 @@
+spring:
+  # `mvn spring-boot:run` does not read .env by itself; this makes a .env sitting next to the pom
+  # work like it does for the frontend. Real environment variables still win over this file.
+  config:
+    import: optional:file:.env[.properties]
+  # the app uses Redis as a cache/limiter only, not as a Spring Data repository store
+  data:
+    redis:
+      repositories:
+        enabled: false
+  application:
+    name: meridian
+  profiles:
+    active: dev
+  datasource:
+    # In-memory H2 by default so a fresh clone runs with one command and nothing to install.
+    # Set DB_URL (and DB_USER / DB_PASSWORD) to point at Postgres — the driver is picked from the
+    # URL, so no other setting has to change. See the "postgres" profile for that setup.
+    url: ${DB_URL:jdbc:h2:mem:meridian;DB_CLOSE_DELAY=-1;MODE=PostgreSQL}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      # update = create/alter on boot, which is what a first run against an empty database needs.
+      # Switch DDL_AUTO=validate once the schema exists (the prod profile does exactly that).
+      ddl-auto: ${DDL_AUTO:update}
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+  h2:
+    console:
+      enabled: false
+      path: /h2-console
+  servlet:
+    multipart:
+      # an image may be 5MB (meridian.uploads.max-bytes); the request carries a little more than that
+      max-file-size: 5MB
+      max-request-size: 6MB
+  jackson:
+    default-property-inclusion: non_null
+  # Password-reset mail. Nothing here is required to run the API: with no host set the reset link is
+  # logged instead of sent, and the flow stays identical. Uncomment and fill in to send for real.
+  # mail:
+  #   host: ${MAIL_HOST:smtp.gmail.com}
+  #   port: 587
+  #   username: ${MAIL_USERNAME:}
+  #   password: ${MAIL_PASSWORD:}
+  #   properties:
+  #     mail.smtp.auth: true
+  #     mail.smtp.starttls.enable: true
+
+server:
+  port: 8080
+
+meridian:
+  paystack:
+    # Secret key from the Paystack dashboard (sk_test_... while testing). Leave empty to turn online payment off.
+    secret-key: ${PAYSTACK_SECRET_KEY:}
+    # Where Paystack sends the student after paying: the frontend page that confirms the payment.
+    callback-url: ${PAYSTACK_CALLBACK_URL:http://localhost:3000/student/fees/callback}
+    base-url: https://api.paystack.co
+  cors:
+    # comma-separated list of frontend origins allowed to call the API
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  # The school's own clock: "today" for attendance, regardless of the JVM's zone (usually UTC in a
+  # container). Override with SCHOOL_TIMEZONE.
+  timezone: ${SCHOOL_TIMEZONE:Africa/Lagos}
+  dashboard:
+    # Income target the "Fees Collected" card measures itself against, in the school's currency.
+    # Leave it out and the card keeps its total but reports percentOfTarget: null — nothing in the
+    # schema stores an expected amount, so this is the only source of a percentage.
+    # fee-target: ${DASHBOARD_FEE_TARGET:}
+  cache:
+    # auto = Redis when a server answers the startup probe, otherwise in-memory (Caffeine).
+    # Force one with "redis" or "memory".
+    provider: auto
+    default-ttl: 10m
+    key-prefix: "meridian:"
+    ttls:
+      gradeScaleByTotal: 1h
+      schoolSettings: 30m
+      activeTerm: 15m
+      announcementFeed: 2m
+      classTimetable: 5m
+      termReportsByStudent: 10m
+  rate-limit:
+    enabled: true
+    # per client (signed-in account, or IP when anonymous)
+    requests-per-minute: 240
+    # deliberately small: login, refresh, forgot/reset — a whole school can share one NAT address
+    auth-requests-per-minute: 60
+    window: 1m
+    backend: auto
+  jwt:
+    secret: ${JWT_SECRET:a-very-long-development-only-secret-key-change-me-in-production-0123456789}
+    # access token: short enough that a leaked one is not a session
+    expiration-minutes: 30
+    # refresh token: 14 days, rotated on every use and revocable server-side
+    refresh-expiration-minutes: 20160
+  auth:
+    # Return the reset token and link in the forgot-password response so an API-only setup (and the
+    # smoke test) can finish the flow without a mail server. Set false once SMTP is wired.
+    expose-reset-token: ${EXPOSE_RESET_TOKEN:false}
+    # The frontend page the mailed link points at. The raw token is appended as ?token=...,
+    # or substituted for {token} if you prefer a path-style route.
+    reset-link-base: ${RESET_LINK_BASE:http://localhost:3000/reset-password}
+    # From: address on the reset mail; most providers reject unverified senders.
+    mail-from: ${MAIL_FROM:no-reply@meridian.local}
+    # The sign-in page named in the mail that carries a new student's generated password.
+    login-url: ${LOGIN_URL:http://localhost:3000/login}
+    # Dev only: with no SMTP configured, log the generated password instead of mailing it.
+    log-credentials-without-mail: ${LOG_CREDENTIALS_WITHOUT_MAIL:false}
+  seed:
+    enabled: true
+  uploads:
+    directory: uploads
+    # images are resized down to this width and re-encoded before they are stored
+    max-width: 1200
+    jpeg-quality: 0.8
+    max-bytes: 5MB
+    # prefix for the URLs the local backend returns; leave empty for /uploads/... on this host
+    public-base-url: ""
+  # Cloudinary — fill these in when the account is ready, then set enabled: true.
+  # Nothing here is NEXT_PUBLIC_: the secret stays on the server and the browser never uploads directly.
+  cloudinary:
+    enabled: ${CLOUDINARY_ENABLED:false}
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+    api-key: ${CLOUDINARY_API_KEY:}
+    api-secret: ${CLOUDINARY_API_SECRET:}
+    folder: ${CLOUDINARY_FOLDER:meridian}
+    # regional endpoint if your account uses one; a stub can point this at localhost in tests
+    api-base: ${CLOUDINARY_API_BASE:https://api.cloudinary.com}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.app.meridian: INFO

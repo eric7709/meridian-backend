@@ -1,0 +1,14 @@
+# Dev conveniences only. This profile is active by default (see application.yml), so a real
+# deployment MUST set SPRING_PROFILES_ACTIVE=prod.
+spring:
+  h2:
+    console:
+      enabled: true
+meridian:
+  superadmin:
+    password: ${SUPERADMIN_PASSWORD:Password@123}
+  auth:
+    # lets the smoke test finish the reset flow without a mail server
+    expose-reset-token: ${EXPOSE_RESET_TOKEN:true}
+    # no mail server on a dev machine: show the generated student password in the log
+    log-credentials-without-mail: ${LOG_CREDENTIALS_WITHOUT_MAIL:true}

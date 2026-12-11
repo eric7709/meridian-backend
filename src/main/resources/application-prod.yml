@@ -1,0 +1,27 @@
+spring:
+  datasource:
+    # no defaults on purpose: the app refuses to start without real values
+    url: ${DB_URL}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  h2:
+    console:
+      enabled: false
+meridian:
+  superadmin:
+    password: ${SUPERADMIN_PASSWORD:}
+  seed:
+    enabled: false
+  jwt:
+    secret: ${JWT_SECRET}
+  auth:
+    expose-reset-token: false
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

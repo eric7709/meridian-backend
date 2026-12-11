@@ -1,0 +1,30 @@
+# Postgres profile: `mvn spring-boot:run -Dspring-boot.run.profiles=postgres`
+# (or SPRING_PROFILES_ACTIVE=postgres). Everything else — seeding, caching, uploads — is inherited.
+#
+# The values below are your local database. They can stay as they are, or move to .env:
+#   DB_URL / DB_USER / DB_PASSWORD   (an environment variable always wins over a default here)
+#
+# Note: they point at `palatedb`, the database the Palate project used. Meridian creates its own
+# tables there; if you would rather keep the two apart, create a dedicated database and change one
+# line:   url: jdbc:postgresql://localhost:5432/meridian
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/meridian}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      # first run: create the tables. After they exist, set DDL_AUTO=validate.
+      ddl-auto: ${DDL_AUTO:update}
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+  h2:
+    console:
+      enabled: false
+
+meridian:
+  superadmin:
+    password: ${SUPERADMIN_PASSWORD:Password@123}
