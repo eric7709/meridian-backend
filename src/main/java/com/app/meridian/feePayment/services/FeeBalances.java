@@ -24,7 +24,6 @@ import com.app.meridian.student.enums.StudentStatus;
 import com.app.meridian.term.Term;
 
 import lombok.RequiredArgsConstructor;
-
 /**
  * Works out what each student owes, has paid and still owes for a term.
  *
