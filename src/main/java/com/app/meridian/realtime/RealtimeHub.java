@@ -24,7 +24,9 @@ import lombok.extern.slf4j.Slf4j;
  * Server-sent events to signed-in users: one long-lived stream per browser tab.
  *
  * <p>Unlike the open STOMP topics, a stream belongs to an authenticated user, so an event can be
- * addressed to one person ("your payment went through"), to a role (admins) or to everyone. Sends made
+ * addressed to one person ("your payment went through"), to the admins of one branch or to everyone.
+ * Branch data must never go through {@link #sendToAll}: only things that are the same for every branch
+ * (such as the term, which is school-wide). Sends made
  * inside a transaction are held back until it commits, so nobody is told about something that was
  * rolled back. A heartbeat every 25 seconds keeps proxies from closing idle streams and lets us drop
  * dead connections.
@@ -36,7 +38,8 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 public class RealtimeHub {
 
-    private record Subscriber(Long userId, Role role, SseEmitter emitter) {
+    /** {@code branchId}: 0 sees every branch (superadmin), -1 has none, otherwise the user's own branch. */
+    private record Subscriber(Long userId, Role role, long branchId, SseEmitter emitter) {
     }
 
     private final Set<Subscriber> subscribers = ConcurrentHashMap.newKeySet();
@@ -59,9 +62,9 @@ public class RealtimeHub {
     }
 
     /** Opens a stream for this user. The browser reconnects by itself if it drops. */
-    public SseEmitter subscribe(Long userId, Role role) {
+    public SseEmitter subscribe(Long userId, Role role, long branchId) {
         SseEmitter emitter = new SseEmitter(0L); // no server-side timeout; the heartbeat finds dead ones
-        Subscriber subscriber = new Subscriber(userId, role, emitter);
+        Subscriber subscriber = new Subscriber(userId, role, branchId, emitter);
         subscribers.add(subscriber);
         emitter.onCompletion(() -> subscribers.remove(subscriber));
         emitter.onTimeout(() -> subscribers.remove(subscriber));
@@ -74,10 +77,17 @@ public class RealtimeHub {
         send(s -> s.userId().equals(userId), event, data);
     }
 
-    public void sendToRole(Role role, String event, Object data) {
-        send(s -> s.role() == role, event, data);
+    /** Users with this role in the given branch, plus unrestricted (superadmin) streams. */
+    public void sendToRole(Role role, Long branchId, String event, Object data) {
+        send(s -> reachesRole(s.role(), s.branchId(), role, branchId), event, data);
     }
 
+    static boolean reachesRole(Role subscriberRole, long subscriberBranch, Role role, Long eventBranch) {
+        return subscriberRole == role
+                && (subscriberBranch == 0 || (eventBranch != null && subscriberBranch == eventBranch));
+    }
+
+    /** For events that carry nothing branch-specific. Never use it for a branch's own records. */
     public void sendToAll(String event, Object data) {
         send(s -> true, event, data);
     }

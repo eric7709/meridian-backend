@@ -39,6 +39,7 @@ public class UpdateAnnouncement {
         ValidationUtils.requireNonNull(request, "Request body");
         Announcement entity = announcementRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Announcement not found"));
+        SchoolWideGuard.requireCanChange(entity);
         if (request.createdById() != null) {
             entity.setCreatedBy(entityResolver.resolveUser(request.createdById()));
         }

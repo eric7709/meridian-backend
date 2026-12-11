@@ -62,9 +62,9 @@ public class AdmissionNumberGenerator {
     /** First student of the year in this department: carry on after any numbers that already exist. */
     private AdmissionSequence startSequence(int year, String code) {
         String prefix = "%d%s".formatted(year, code);
-        int highest = studentRepository.findTopByStudentNoStartingWithOrderByStudentNoDesc(prefix)
-                .map(student -> student.getStudentNo())
-                .filter(number -> number.length() == prefix.length() + 3 && number.matches("\\d+"))
+        // Look across every branch: the number is unique school-wide (it is also the student's login ID).
+        int highest = studentRepository.highestStudentNoInAnyBranch(prefix, prefix.length() + 3)
+                .filter(number -> number.matches("\\d+"))
                 .map(number -> Integer.parseInt(number.substring(prefix.length())))
                 .orElse(0);
         AdmissionSequence sequence = new AdmissionSequence();

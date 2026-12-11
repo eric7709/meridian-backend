@@ -42,6 +42,9 @@ public class Announcement extends BaseEntity implements com.app.meridian.branch.
     @Override
     public boolean takesCallerBranch() { return true; }
 
+    /** Posted by the superadmin for every branch: it has no branch of its own. */
+    public boolean isSchoolWide() { return branchId == null; }
+
 
     @NotNull
     @Column(name = "title", nullable = false)

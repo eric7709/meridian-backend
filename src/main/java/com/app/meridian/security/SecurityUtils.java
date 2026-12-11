@@ -31,4 +31,14 @@ public final class SecurityUtils {
     public static boolean isAdmin() {
         return principal().isAdmin();
     }
+
+    /**
+     * A superadmin's principal carries the ADMIN role (so every admin check passes), which means the role
+     * alone cannot tell a superadmin from a branch admin. The extra SUPERADMIN authority can.
+     */
+    public static boolean isSuperAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_SUPERADMIN".equals(authority.getAuthority()));
+    }
 }

@@ -24,6 +24,8 @@ public class AnnouncementResponseDTO {
     private LocalDateTime eventAt;
     private Long createdById;
     private String createdByName;
+    /** True for an announcement that belongs to every branch; only a superadmin may change it. */
+    private boolean schoolWide;
     /** Filled only when audience is SPECIFIC. */
     private List<AnnouncementRecipientDTO> recipients = new ArrayList<>();
 }

@@ -25,6 +25,6 @@ public class RealtimeController {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .header("X-Accel-Buffering", "no") // nginx: do not hold the stream back
-                .body(hub.subscribe(SecurityUtils.userId(), SecurityUtils.role()));
+                .body(hub.subscribe(SecurityUtils.userId(), SecurityUtils.role(), SecurityUtils.principal().branchId()));
     }
 }

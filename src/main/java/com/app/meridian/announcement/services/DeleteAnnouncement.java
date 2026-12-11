@@ -1,5 +1,6 @@
 package com.app.meridian.announcement.services;
 
+import com.app.meridian.announcement.Announcement;
 import com.app.meridian.announcement.AnnouncementEvents;
 import com.app.meridian.announcement.AnnouncementRepository;
 import com.app.meridian.exceptions.NotFoundException;
@@ -20,10 +21,10 @@ public class DeleteAnnouncement {
     @CacheEvict(cacheNames = {"announcementFeed"}, allEntries = true)
     public void delete(Long id) {
         ValidationUtils.requireNonNull(id, "Announcement ID");
-        if (!announcementRepository.existsById(id)) {
-            throw new NotFoundException("Announcement not found");
-        }
-        announcementRepository.deleteById(id);
+        Announcement announcement = announcementRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Announcement not found"));
+        SchoolWideGuard.requireCanChange(announcement);
+        announcementRepository.delete(announcement);
         announcementEvents.broadcastDeleted(id);
     }
 }

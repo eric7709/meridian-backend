@@ -169,6 +169,8 @@ public class RecordFeePayment {
         var event = java.util.Map.of("studentId", saved.getStudent().getId(), "termId", saved.getTerm().getId(),
                 "amount", saved.getAmount(), "reference", saved.getReference());
         realtimeHub.sendToUser(saved.getStudent().getUser().getId(), "fee-payment", event);
-        realtimeHub.sendToRole(com.app.meridian.user.enums.Role.ADMIN, "fee-payment", event);
+        // only the admins of the student's own branch (and superadmins) hear about it
+        realtimeHub.sendToRole(com.app.meridian.user.enums.Role.ADMIN,
+                saved.getStudent().getUser().getBranchId(), "fee-payment", event);
     }
 }

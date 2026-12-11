@@ -1,5 +1,6 @@
 package com.app.meridian.user.services;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,13 +53,13 @@ public class UpdateUserAccount {
         }
         boolean revoke = false;
         if (request.identifier() != null && !request.identifier().isBlank()) {
-            if (userRepository.existsByIdentifierIgnoreCaseAndIdNot(request.identifier().trim(), id)) {
+            if (userRepository.identifierTakenByAnother(request.identifier().trim(), id)) {
                 throw new ConflictException("Another account already uses this identifier");
             }
             user.setIdentifier(request.identifier().trim());
         }
         if (request.email() != null && !request.email().isBlank()) {
-            if (userRepository.existsByEmailIgnoreCaseAndIdNot(request.email().trim(), id)) {
+            if (userRepository.emailTakenByAnother(request.email().trim(), id)) {
                 throw new ConflictException("Another account already uses this email");
             }
             user.setEmail(request.email().trim().toLowerCase());
@@ -79,7 +80,13 @@ public class UpdateUserAccount {
             user.setPasswordHash(passwordEncoder.encode(request.password()));
             revoke = true;
         }
-        User saved = userRepository.save(user);
+        User saved;
+        try {
+            saved = userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            // two requests for the same login ID or email at once: the database constraint decides
+            throw new ConflictException("Another account already uses this identifier or email");
+        }
         if (revoke) {
             tokenIssuer.revokeAllForUser(saved.getId());
         }

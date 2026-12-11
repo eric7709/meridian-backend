@@ -11,6 +11,12 @@ public interface OnlineFeePaymentRepository extends JpaRepository<OnlineFeePayme
 
     Optional<OnlineFeePayment> findFirstByStudentIdOrderByIdDesc(Long studentId);
 
+    /** The student's checkouts for the term that are in the given state, locked so a webhook cannot settle them meanwhile. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from OnlineFeePayment p where p.student.id = :studentId and p.term.id = :termId and p.status = :status")
+    java.util.List<OnlineFeePayment> lockByStudentAndTermAndStatus(@Param("studentId") Long studentId,
+            @Param("termId") Long termId, @Param("status") OnlineFeePayment.Status status);
+
     java.util.List<OnlineFeePayment> findTop50ByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(
             OnlineFeePayment.Status status, java.time.LocalDateTime from, java.time.LocalDateTime to);
 
