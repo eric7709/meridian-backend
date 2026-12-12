@@ -29,6 +29,15 @@ public class User extends BaseEntity implements com.app.meridian.branch.BranchSt
     @Override
     public boolean branchRequired() { return role != Role.SUPERADMIN && role != Role.PRINCIPAL; }
 
+    /** A superadmin may explicitly assign an account to a branch other than the active one. */
+    @Override
+    public boolean takesCallerBranch() {
+        var authentication = org.springframework.security.core.context.SecurityContextHolder
+                .getContext().getAuthentication();
+        return authentication == null || authentication.getAuthorities().stream()
+                .noneMatch(authority -> "ROLE_SUPERADMIN".equals(authority.getAuthority()));
+    }
+
 
     @NotNull
     @Column(name = "identifier", nullable = false, unique = true)

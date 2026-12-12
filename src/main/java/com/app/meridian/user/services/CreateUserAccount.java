@@ -78,8 +78,8 @@ public class CreateUserAccount {
         user.setFullName(request.fullName().trim());
         user.setRole(request.role());
         user.setActive(request.active() == null ? Boolean.TRUE : request.active());
-        if ((request.role() == com.app.meridian.user.enums.Role.ADMIN
-                || request.role() == com.app.meridian.user.enums.Role.PRINCIPAL) && request.branchId() != null) {
+        if (request.role() != com.app.meridian.user.enums.Role.SUPERADMIN
+                && request.role() != com.app.meridian.user.enums.Role.PRINCIPAL && request.branchId() != null) {
             var branch = branchRepository.findById(request.branchId())
                     .orElseThrow(() -> new com.app.meridian.exceptions.BadRequestException("Branch not found"));
             user.setBranchId(branch.getId());

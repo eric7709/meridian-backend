@@ -31,8 +31,11 @@ public class UpdateUserAccount {
     public User update(Long id, UserAccountRequestDTO request) {
         ValidationUtils.requireNonNull(id, "User ID");
         ValidationUtils.requireNonNull(request, "Request body");
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("User not found"));
+        User user = com.app.meridian.security.SecurityUtils.isSuperAdmin()
+                ? userRepository.findAdministratorByIdAcrossAllBranches(id)
+                        .orElseThrow(() -> new NotFoundException("Administrator not found"))
+                : userRepository.findById(id)
+                        .orElseThrow(() -> new NotFoundException("User not found"));
         var actor = com.app.meridian.security.SecurityUtils.principal();
         if (request.role() == com.app.meridian.user.enums.Role.SUPERADMIN
                 && org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication()

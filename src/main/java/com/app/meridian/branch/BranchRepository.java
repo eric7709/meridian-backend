@@ -9,6 +9,11 @@ import org.springframework.data.repository.query.Param;
 public interface BranchRepository extends JpaRepository<Branch, Long> {
     Optional<Branch> findByNameIgnoreCase(String name);
 
+    /** Serializes staff-number allocation within one branch. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from Branch b where b.id = :id")
+    Optional<Branch> findByIdForUpdate(@Param("id") Long id);
+
     interface BranchOption {
         Long getId();
         String getName();

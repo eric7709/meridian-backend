@@ -37,8 +37,13 @@ public class BranchBootstrap {
         Branch main = branches.findByNameIgnoreCase("Main").orElseGet(() -> {
             Branch b = new Branch();
             b.setName("Main");
+            b.setCode("MAIN");
             return branches.save(b);
         });
+        if (main.getCode() == null || main.getCode().isBlank()) {
+            main.setCode("MAIN");
+            main = branches.save(main);
+        }
         branches.findByNameIgnoreCase("Lekki Campus").orElseGet(() -> {
             Branch b = new Branch();
             b.setName("Lekki Campus");

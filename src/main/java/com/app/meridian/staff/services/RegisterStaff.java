@@ -8,6 +8,9 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.app.meridian.auth.services.PasswordResetService;
+import com.app.meridian.branch.BranchContext;
+import com.app.meridian.security.SecurityUtils;
+import com.app.meridian.exceptions.BadRequestException;
 import com.app.meridian.staff.Staff;
 import com.app.meridian.staff.dto.StaffRegistrationRequestDTO;
 import com.app.meridian.staff.dto.StaffRequestDTO;
@@ -44,7 +47,16 @@ public class RegisterStaff {
         ValidationUtils.requireNonBlank(request.email(), "Email");
         ValidationUtils.requireNonNull(request.staffRole(), "Role");
 
-        String staffNo = createStaff.nextStaffNo();
+        Long branchId;
+        if (SecurityUtils.isSuperAdmin()) {
+            branchId = request.branchId();
+            if (branchId == null) throw new BadRequestException("Select a branch before registering staff");
+        } else {
+            branchId = BranchContext.current();
+            if (branchId <= 0) throw new BadRequestException("Your account is not assigned to a branch");
+        }
+
+        String staffNo = createStaff.nextStaffNo(branchId);
         String password = TemporaryPassword.generate();
         String fullName = Stream.of(request.firstName(), request.middleName(), request.lastName())
                 .filter(part -> part != null && !part.isBlank())
@@ -54,7 +66,7 @@ public class RegisterStaff {
 
         // StaffRole and Role share the names TEACHER, ADMIN and IT_SUPPORT.
         var user = createUserAccount.create(new UserAccountRequestDTO(
-                staffNo, email, password, fullName, Role.valueOf(request.staffRole().name()), true));
+                staffNo, email, password, fullName, Role.valueOf(request.staffRole().name()), true, branchId));
 
         Staff saved = createStaff.create(new StaffRequestDTO(
                 staffNo, request.staffRole(), request.employmentType(), request.phone(), user.getId(),

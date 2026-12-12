@@ -25,8 +25,11 @@ public class SetUserStatus {
     @Transactional
     public User set(Long id, boolean active) {
         ValidationUtils.requireNonNull(id, "User ID");
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("User not found"));
+        User user = com.app.meridian.security.SecurityUtils.isSuperAdmin()
+                ? userRepository.findAdministratorByIdAcrossAllBranches(id)
+                        .orElseThrow(() -> new NotFoundException("Administrator not found"))
+                : userRepository.findById(id)
+                        .orElseThrow(() -> new NotFoundException("User not found"));
         if (!active && com.app.meridian.security.SecurityUtils.userId().equals(id)) {
             throw new com.app.meridian.exceptions.BadRequestException("You cannot deactivate your own account");
         }

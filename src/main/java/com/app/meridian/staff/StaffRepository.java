@@ -25,6 +25,11 @@ public interface StaffRepository extends JpaRepository<Staff, Long>, JpaSpecific
     List<PrincipalOption> findPrincipalStaff(@Param("search") String search);
 
 
+
+    /** Global lookup: native SQL bypasses the active Hibernate branch filter. */
+    @org.springframework.data.jpa.repository.Query(value = "select staff_no from staff where upper(staff_no) like upper(concat(:prefix, '%'))", nativeQuery = true)
+    List<String> findStaffNumbersByPrefixGlobally(@org.springframework.data.repository.query.Param("prefix") String prefix);
+
     boolean existsByStaffNoIgnoreCase(String value);
     boolean existsByStaffNoIgnoreCaseAndIdNot(String value, Long id);
     Optional<Staff> findByStaffNoIgnoreCase(String value);

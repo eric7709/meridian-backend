@@ -22,6 +22,7 @@ import com.app.meridian.user.services.CreateUserAccount;
 import com.app.meridian.user.services.GetUserById;
 import com.app.meridian.user.services.SearchUsers;
 import com.app.meridian.user.services.SetUserStatus;
+import com.app.meridian.user.services.DeleteUserAccount;
 import com.app.meridian.user.services.UpdateUserAccount;
 import com.app.meridian.user.utils.UserMapper;
 
@@ -39,6 +40,7 @@ public class UserController {
     private final SearchUsers searchUsers;
     private final UserMapper userMapper;
     private final UserRepository userRepository;
+    private final DeleteUserAccount deleteUserAccount;
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','IT_SUPPORT')")
@@ -69,14 +71,21 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','IT_SUPPORT')")
+    @PreAuthorize("hasAnyRole('ADMIN','IT_SUPPORT','SUPERADMIN')")
     public UserResponseDTO update(@PathVariable Long id, @RequestBody UserAccountRequestDTO request) {
         return userMapper.toResponse(updateUserAccount.update(id, request));
     }
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERADMIN')")
     public UserResponseDTO setStatus(@PathVariable Long id, @RequestParam boolean active) {
         return userMapper.toResponse(setUserStatus.set(id, active));
     }
+    @org.springframework.web.bind.annotation.DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('SUPERADMIN')")
+    public void delete(@PathVariable Long id) {
+        deleteUserAccount.delete(id);
+    }
+
 }

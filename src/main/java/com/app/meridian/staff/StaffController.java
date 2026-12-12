@@ -34,7 +34,7 @@ public class StaffController {
     /** Creates the login account and staff profile together; staff number/password are generated. */
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','IT_SUPPORT')")
+    @PreAuthorize("hasAnyRole('ADMIN','IT_SUPPORT','SUPERADMIN')")
     public StaffResponseDTO register(@RequestBody StaffRegistrationRequestDTO request) {
         return staffMapper.toResponse(registerStaff.register(request));
     }

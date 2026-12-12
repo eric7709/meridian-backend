@@ -13,6 +13,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query(value = "select * from users where role in ('ADMIN', 'SUPERADMIN') order by created_at desc", nativeQuery = true)
     java.util.List<User> findAdministratorsAcrossAllBranches();
 
+    @Query(value = "select * from users where id = :id and role in ('ADMIN', 'SUPERADMIN')", nativeQuery = true)
+    Optional<User> findAdministratorByIdAcrossAllBranches(@Param("id") Long id);
+
     boolean existsByIdentifierIgnoreCase(String value);
     boolean existsByIdentifierIgnoreCaseAndIdNot(String value, Long id);
     Optional<User> findByIdentifierIgnoreCase(String value);

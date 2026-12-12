@@ -17,5 +17,11 @@ public record StaffRegistrationRequestDTO(
         StaffRole staffRole,
         EmploymentType employmentType,
         String phone,
-        Long departmentId) {
+        Long departmentId,
+        Long branchId) {
+
+    public StaffRegistrationRequestDTO(String email, String firstName, String middleName, String lastName,
+            StaffRole staffRole, EmploymentType employmentType, String phone, Long departmentId) {
+        this(email, firstName, middleName, lastName, staffRole, employmentType, phone, departmentId, null);
+    }
 }
