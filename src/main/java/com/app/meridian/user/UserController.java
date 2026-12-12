@@ -38,12 +38,21 @@ public class UserController {
     private final GetUserById getUserById;
     private final SearchUsers searchUsers;
     private final UserMapper userMapper;
+    private final UserRepository userRepository;
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','IT_SUPPORT')")
     public PageResponse<UserResponseDTO> search(UserSearchCriteria criteria) {
         Page<User> page = searchUsers.search(criteria);
         return PageResponse.of(page, userMapper::toResponse);
+    }
+
+    /** All administrator accounts for the superadmin Administrators link only.
+     * branchId is accepted as request context, not as a result filter. */
+    @GetMapping("/administrators")
+    @PreAuthorize("hasRole('SUPERADMIN')")
+    public java.util.List<UserResponseDTO> administrators(@RequestParam(required = false) Long branchId) {
+        return userRepository.findAdministratorsAcrossAllBranches().stream().map(userMapper::toResponse).toList();
     }
 
     @GetMapping("/{id}")
@@ -54,7 +63,7 @@ public class UserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','IT_SUPPORT')")
+    @PreAuthorize("hasAnyRole('ADMIN','IT_SUPPORT','SUPERADMIN')")
     public UserResponseDTO create(@RequestBody UserAccountRequestDTO request) {
         return userMapper.toResponse(createUserAccount.create(request));
     }

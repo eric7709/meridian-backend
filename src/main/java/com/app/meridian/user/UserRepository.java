@@ -8,6 +8,11 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
 
+    // Superadmin-only administrator listing. Native SQL intentionally bypasses
+    // the selected-branch Hibernate filter; general user searches remain filtered.
+    @Query(value = "select * from users where role in ('ADMIN', 'SUPERADMIN') order by created_at desc", nativeQuery = true)
+    java.util.List<User> findAdministratorsAcrossAllBranches();
+
     boolean existsByIdentifierIgnoreCase(String value);
     boolean existsByIdentifierIgnoreCaseAndIdNot(String value, Long id);
     Optional<User> findByIdentifierIgnoreCase(String value);

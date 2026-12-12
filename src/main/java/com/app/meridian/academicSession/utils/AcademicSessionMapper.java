@@ -7,8 +7,6 @@ import org.mapstruct.Mapper;
 
 @Mapper(componentModel = "spring")
 public interface AcademicSessionMapper {
-
     AcademicSessionResponseDTO toResponse(AcademicSession entity);
-
     List<AcademicSessionResponseDTO> mapAllToResponse(List<AcademicSession> entities);
 }

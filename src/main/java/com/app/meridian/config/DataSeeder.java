@@ -4,8 +4,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -40,6 +42,10 @@ import com.app.meridian.gradeScale.GradeScaleRepository;
 import com.app.meridian.leaveRequest.LeaveRequest;
 import com.app.meridian.leaveRequest.LeaveRequestRepository;
 import com.app.meridian.leaveRequest.enums.LeaveStatus;
+import com.app.meridian.prefect.PrefectAssignment;
+import com.app.meridian.prefect.PrefectAssignmentRepository;
+import com.app.meridian.prefect.PrefectPost;
+import com.app.meridian.prefect.PrefectPostRepository;
 import com.app.meridian.resultSheet.ResultSheet;
 import com.app.meridian.resultSheet.ResultSheetRepository;
 import com.app.meridian.resultSheet.enums.ResultSheetStatus;
@@ -114,6 +120,11 @@ public class DataSeeder implements CommandLineRunner {
     private static final int ARMS_PER_LEVEL = 6;
     /** How much of the school has paid: 85% of the students, one payment each. */
     private static final int PAID_PERCENT = 85;
+    private static final List<String> PREFECT_TITLES = List.of(
+            "Head Boy", "Head Girl", "Deputy Head Boy", "Deputy Head Girl",
+            "Social Prefect", "Sports Prefect", "Academic Prefect", "Health Prefect",
+            "Library Prefect", "Timekeeper", "Sanitation Prefect", "Press Prefect",
+            "Protocol Prefect");
 
     private static final String[] FIRST_NAMES = {
             "Amaka", "Tunde", "Grace", "Chidi", "Ngozi", "Emeka", "Fatima", "Ibrahim", "Blessing",
@@ -170,6 +181,8 @@ public class DataSeeder implements CommandLineRunner {
     private final ScoreRepository scoreRepository;
     private final AttendanceRepository attendanceRepository;
     private final LeaveRequestRepository leaveRequestRepository;
+    private final PrefectPostRepository prefectPostRepository;
+    private final PrefectAssignmentRepository prefectAssignmentRepository;
     private final PasswordEncoder passwordEncoder;
     private final ComputeTermReports computeTermReports;
     private final CacheManager cacheManager;
@@ -187,6 +200,7 @@ public class DataSeeder implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         if (userRepository.count() > 0) {
+            seedPrefects(studentRepository.findAll());
             log.info("Seed skipped: data already present");
             return;
         }
@@ -239,6 +253,7 @@ public class DataSeeder implements CommandLineRunner {
 
         List<Student> students = students(currentClasses, current, ss2a, jss1a, departments);
         int history = enrolmentHistory(students, sessions, current);
+        seedPrefects(students);
 
         List<TeachingAssignment> assignments = assignments(teachers, subjects, currentClasses, current);
         List<TeachingAssignment> gradedAssignments = gradedAssignments(teachers, subjects, currentClasses, current);
@@ -517,6 +532,51 @@ public class DataSeeder implements CommandLineRunner {
                     fullName, gender, classRoom, dob(i), guardian(i, fullName), status));
         }
         return students;
+    }
+
+    private void seedPrefects(List<Student> students) {
+        Set<Long> assigned = new HashSet<>();
+        prefectAssignmentRepository.findAll().stream()
+                .map(assignment -> assignment.getStudentId())
+                .forEach(assigned::add);
+
+        for (PrefectPost.Section section : PrefectPost.Section.values()) {
+            boolean junior = section == PrefectPost.Section.JUNIOR;
+            List<Student> eligible = students.stream()
+                    .filter(student -> student.getStatus() == StudentStatus.ACTIVE)
+                    .filter(student -> student.getCurrentClass() != null)
+                    .filter(student -> student.getCurrentClass().getLevel().name().startsWith("J") == junior)
+                    .toList();
+
+            for (String title : PREFECT_TITLES) {
+                PrefectPost post = prefectPostRepository.findBySectionAndTitleIgnoreCase(section, title)
+                        .orElseGet(() -> {
+                            PrefectPost newPost = new PrefectPost();
+                            newPost.setTitle(title);
+                            newPost.setSection(section);
+                            return prefectPostRepository.save(newPost);
+                        });
+                List<PrefectAssignment> currentAssignments = prefectAssignmentRepository.findByPostId(post.getId());
+                if (!currentAssignments.isEmpty()) {
+                    currentAssignments.stream().map(assignment -> assignment.getStudentId()).forEach(assigned::add);
+                    continue;
+                }
+
+                Student holder = eligible.stream()
+                        .filter(student -> !assigned.contains(student.getId()))
+                        .filter(student -> !title.endsWith("Head Boy") || student.getGender() == Gender.MALE)
+                        .filter(student -> !title.endsWith("Head Girl") || student.getGender() == Gender.FEMALE)
+                        .findFirst()
+                        .orElse(null);
+                if (holder != null) {
+                    PrefectAssignment assignment = new PrefectAssignment();
+                    assignment.setPost(post);
+                    assignment.setStudentId(holder.getId());
+                    prefectAssignmentRepository.save(assignment);
+                    assigned.add(holder.getId());
+                }
+            }
+        }
     }
 
     /** Student {@code i} belongs to department (i-1) mod 4; the serial counts up inside each department. */

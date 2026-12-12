@@ -29,6 +29,7 @@ Those six are the ones worth remembering. The seeder also creates a **whole scho
 | Term reports | 68 | average, class position and class size computed for both classes, so the report card PDF works |
 | Attendance | 103 | today, for SS3 A, SS1 B and JSS2 C |
 | Leave requests | 11 | 2 approved covering today, 5 pending, rest decided |
+| Prefect posts | 26 | 13 standard posts for each school section, with sample holders |
 | Announcements | 5 | mixed audiences |
 | Activity entries | 12 | backdated 10 minutes to 6 days, so the timeline shows a spread |
 

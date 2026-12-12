@@ -2,11 +2,13 @@ package com.app.meridian.staff;
 
 import com.app.meridian.common.PageResponse;
 import com.app.meridian.staff.dto.StaffRequestDTO;
+import com.app.meridian.staff.dto.StaffRegistrationRequestDTO;
 import com.app.meridian.staff.dto.StaffResponseDTO;
 import com.app.meridian.staff.dto.StaffSearchCriteria;
 import com.app.meridian.staff.services.CreateStaff;
 import com.app.meridian.staff.services.DeleteStaff;
 import com.app.meridian.staff.services.GetStaffById;
+import com.app.meridian.staff.services.RegisterStaff;
 import com.app.meridian.staff.services.SearchStaff;
 import com.app.meridian.staff.services.UpdateStaff;
 import com.app.meridian.staff.utils.StaffMapper;
@@ -22,11 +24,20 @@ import org.springframework.web.bind.annotation.*;
 public class StaffController {
 
     private final CreateStaff createStaff;
+    private final RegisterStaff registerStaff;
     private final UpdateStaff updateStaff;
     private final DeleteStaff deleteStaff;
     private final GetStaffById getStaffById;
     private final SearchStaff searchStaff;
     private final StaffMapper staffMapper;
+
+    /** Creates the login account and staff profile together; staff number/password are generated. */
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('ADMIN','IT_SUPPORT')")
+    public StaffResponseDTO register(@RequestBody StaffRegistrationRequestDTO request) {
+        return staffMapper.toResponse(registerStaff.register(request));
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

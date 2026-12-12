@@ -27,7 +27,7 @@ public class User extends BaseEntity implements com.app.meridian.branch.BranchSt
     private Long branchId;
 
     @Override
-    public boolean branchRequired() { return role != Role.SUPERADMIN; }
+    public boolean branchRequired() { return role != Role.SUPERADMIN && role != Role.PRINCIPAL; }
 
 
     @NotNull

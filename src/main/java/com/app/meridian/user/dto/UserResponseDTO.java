@@ -14,6 +14,7 @@ import lombok.Setter;
 public class UserResponseDTO {
 
     private Long id;
+    private Long branchId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private String identifier;

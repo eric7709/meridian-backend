@@ -25,7 +25,7 @@ import org.hibernate.annotations.OnDeleteAction;
 @Getter
 @Setter
 @Entity
-@org.hibernate.annotations.Filter(name = "branch", condition = "(:branchId = 0 or user_id in (select u.id from users u where u.branch_id = :branchId))")
+@org.hibernate.annotations.Filter(name = "branch", condition = "(:branchId = 0 or user_id in (select u.id from users u where u.branch_id = :branchId or u.role = 'PRINCIPAL'))")
 @NoArgsConstructor
 @Table(name = "staff")
 public class Staff extends BaseEntity {

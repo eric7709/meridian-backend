@@ -54,7 +54,7 @@ public class CreateStaff {
         return saved;
     }
 
-    private String nextStaffNo() {
+    String nextStaffNo() {
         long sequence = staffRepository.count() + 1;
         String candidate;
         do {

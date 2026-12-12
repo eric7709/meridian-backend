@@ -25,38 +25,65 @@ public class CreateUserAccount {
     private final UserEvents userEvents;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
+    private final com.app.meridian.branch.BranchRepository branchRepository;
+    private final UserCredentialsMailer credentialsMailer;
+    private final com.app.meridian.auth.services.PasswordResetService passwordResetService;
 
     @Transactional
     public User create(UserAccountRequestDTO request) {
         ValidationUtils.requireNonNull(request, "Request body");
-        ValidationUtils.requireNonBlank(request.identifier(), "Identifier");
-        ValidationUtils.requireNonBlank(request.email(), "Email");
-        ValidationUtils.requireNonBlank(request.password(), "Password");
-        ValidationUtils.requireNonBlank(request.fullName(), "Full name");
         ValidationUtils.requireNonNull(request.role(), "Role");
-        com.app.meridian.user.utils.PasswordPolicy.validate(request.password());
+        String identifier = request.identifier();
+        if ((request.role() == com.app.meridian.user.enums.Role.ADMIN
+                || request.role() == com.app.meridian.user.enums.Role.SUPERADMIN)
+                && (identifier == null || identifier.isBlank())) {
+            String prefix = request.role() == com.app.meridian.user.enums.Role.SUPERADMIN ? "SA" : "ADM";
+            do {
+                identifier = prefix + java.util.UUID.randomUUID().toString().replace("-", "")
+                        .substring(0, 10).toUpperCase(java.util.Locale.ROOT);
+            } while (userRepository.identifierTaken(identifier));
+        }
+        ValidationUtils.requireNonBlank(identifier, "Identifier");
+        ValidationUtils.requireNonBlank(request.email(), "Email");
+        boolean generatedCredentialRole = request.role() == com.app.meridian.user.enums.Role.ADMIN
+                || request.role() == com.app.meridian.user.enums.Role.PRINCIPAL
+                || request.role() == com.app.meridian.user.enums.Role.SUPERADMIN;
+        String initialPassword = request.password();
+        if (initialPassword == null || initialPassword.isBlank()) {
+            if (!generatedCredentialRole) ValidationUtils.requireNonBlank(initialPassword, "Password");
+            initialPassword = com.app.meridian.user.utils.TemporaryPassword.generate();
+        }
+        ValidationUtils.requireNonBlank(request.fullName(), "Full name");
+        com.app.meridian.user.utils.PasswordPolicy.validate(initialPassword);
         if (request.role() == com.app.meridian.user.enums.Role.SUPERADMIN
                 && org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication()
                         .getAuthorities().stream().noneMatch(a -> a.getAuthority().equals("ROLE_SUPERADMIN"))) {
             throw new com.app.meridian.exceptions.ForbiddenException("Only a superadmin can do that");
         }
-        if (request.role() == com.app.meridian.user.enums.Role.ADMIN
-                && com.app.meridian.security.SecurityUtils.role() != com.app.meridian.user.enums.Role.ADMIN) {
-            throw new com.app.meridian.exceptions.ForbiddenException("Only an admin can create an admin account");
+        if ((request.role() == com.app.meridian.user.enums.Role.ADMIN || request.role() == com.app.meridian.user.enums.Role.PRINCIPAL)
+                && com.app.meridian.security.SecurityUtils.role() != com.app.meridian.user.enums.Role.ADMIN
+                && com.app.meridian.security.SecurityUtils.role() != com.app.meridian.user.enums.Role.SUPERADMIN) {
+            throw new com.app.meridian.exceptions.ForbiddenException("Only an admin or superadmin can create an admin account");
         }
-        if (userRepository.identifierTaken(request.identifier().trim())) {
+        if (userRepository.identifierTaken(identifier.trim())) {
             throw new ConflictException("An account with this identifier already exists");
         }
         if (userRepository.emailTaken(request.email().trim())) {
             throw new ConflictException("An account with this email already exists");
         }
         User user = new User();
-        user.setIdentifier(request.identifier().trim());
+        user.setIdentifier(identifier.trim());
         user.setEmail(request.email().trim().toLowerCase());
-        user.setPasswordHash(passwordEncoder.encode(request.password()));
+        user.setPasswordHash(passwordEncoder.encode(initialPassword));
         user.setFullName(request.fullName().trim());
         user.setRole(request.role());
         user.setActive(request.active() == null ? Boolean.TRUE : request.active());
+        if ((request.role() == com.app.meridian.user.enums.Role.ADMIN
+                || request.role() == com.app.meridian.user.enums.Role.PRINCIPAL) && request.branchId() != null) {
+            var branch = branchRepository.findById(request.branchId())
+                    .orElseThrow(() -> new com.app.meridian.exceptions.BadRequestException("Branch not found"));
+            user.setBranchId(branch.getId());
+        }
         User saved;
         try {
             saved = userRepository.saveAndFlush(user);
@@ -65,6 +92,20 @@ public class CreateUserAccount {
             throw new ConflictException("An account with this identifier or email already exists");
         }
         userEvents.broadcastCreated(userMapper.toResponse(saved));
+        if (generatedCredentialRole && (request.password() == null || request.password().isBlank())) {
+            final String generated = initialPassword;
+            Runnable send = () -> {
+                if (!credentialsMailer.send(saved.getEmail(), saved.getFullName(), saved.getIdentifier(), generated)) {
+                    try { passwordResetService.request(saved.getEmail()); }
+                    catch (RuntimeException ex) { org.slf4j.LoggerFactory.getLogger(CreateUserAccount.class).error("Could not issue password setup link for {}", saved.getEmail(), ex); }
+                }
+            };
+            if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+                org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override public void afterCommit() { send.run(); }
+                });
+            } else send.run();
+        }
         return saved;
     }
 }

@@ -31,6 +31,10 @@ Three things worth knowing:
 - **`ddl-auto`** is `update` by default (`DDL_AUTO`), which creates the tables on the first boot against
   an empty database. Once they exist, set `DDL_AUTO=validate` so a mismatch fails loudly instead of
   being altered silently — that is what the `prod` profile does.
+- **Database indexes** declared on the entities are created by Hibernate when using `DDL_AUTO=update`.
+  Existing production databases use `validate`, so apply
+  [`src/main/resources/db/performance_indexes.sql`](src/main/resources/db/performance_indexes.sql)
+  to PostgreSQL once before deploying this version. The script uses `IF NOT EXISTS` and can be rerun.
 - **The `postgres` profile points at `palatedb`**, the database the Palate project used. Meridian creates
   its own tables there; if you would rather keep the two apart, create a dedicated database and change
   one line in `application-postgres.yml`.
