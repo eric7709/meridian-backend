@@ -32,6 +32,8 @@ public class StudentResponseDTO {
     private String currentClassName;
     private String userEmail;
     private String imageUrl;
+    private Long branchId;
+    private String branchName;
     private Integer admissionYear;
     private Long departmentId;
     private String departmentName;

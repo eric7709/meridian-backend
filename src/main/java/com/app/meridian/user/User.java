@@ -26,6 +26,11 @@ public class User extends BaseEntity implements com.app.meridian.branch.BranchSt
     @Column(name = "branch_id", updatable = false)
     private Long branchId;
 
+    /** Read-only view of the branch row, so responses can show its name. */
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.EAGER)
+    @jakarta.persistence.JoinColumn(name = "branch_id", insertable = false, updatable = false)
+    private com.app.meridian.branch.Branch branch;
+
     @Override
     public boolean branchRequired() { return role != Role.SUPERADMIN && role != Role.PRINCIPAL; }
 

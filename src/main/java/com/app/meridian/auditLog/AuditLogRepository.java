@@ -8,4 +8,7 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long>, JpaSp
 
     List<AuditLog> findTop15ByOrderByCreatedAtDesc();
 
+    List<AuditLog> findTop15ByCreatedAtBetweenOrderByCreatedAtDesc(
+            java.time.LocalDateTime from, java.time.LocalDateTime to);
+
 }

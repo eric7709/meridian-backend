@@ -32,4 +32,6 @@ public class StaffResponseDTO {
     private String departmentName;
     private String userEmail;
     private String imageUrl;
+    private Long branchId;
+    private String branchName;
 }

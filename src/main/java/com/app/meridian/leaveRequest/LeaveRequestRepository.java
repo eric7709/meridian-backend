@@ -20,4 +20,12 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long
             """)
     long countDistinctStaffOnLeave(@Param("status") LeaveStatus status, @Param("day") LocalDate day);
 
+    /** Distinct staff whose leave overlaps {@code [from, to]} — the dashboard's date-range filter. */
+    @Query("""
+            select count(distinct leave.staff.id) from LeaveRequest leave
+            where leave.status = :status and leave.fromDate <= :to and leave.toDate >= :from
+            """)
+    long countDistinctStaffOnLeaveBetween(@Param("status") LeaveStatus status,
+            @Param("from") LocalDate from, @Param("to") LocalDate to);
+
 }

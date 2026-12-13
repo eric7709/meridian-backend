@@ -1,11 +1,14 @@
 package com.app.meridian.branch;
 
 import com.app.meridian.exceptions.BadRequestException;
+import com.app.meridian.exceptions.NotFoundException;
 import com.app.meridian.staff.Staff;
 import com.app.meridian.staff.StaffRepository;
 import com.app.meridian.user.enums.Role;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 public class BranchController {
     private final BranchRepository branches;
     private final StaffRepository staff;
+    private final JdbcTemplate jdbc;
 
     public record BranchDTO(Long id, String name, String code, String phone, String email,
             String address, String city, String state, String country, Long principalId,
@@ -68,6 +72,44 @@ public class BranchController {
         validate(request);
         apply(branch, request);
         return dto(branches.save(branch));
+    }
+
+    /**
+     * Deletes a branch that holds nothing. A branch that still owns people or records is refused with
+     * a message saying what is left, because deleting it would orphan (or cascade-delete) that data;
+     * deactivating it is the way to retire a branch that has history.
+     */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('SUPERADMIN')")
+    public void delete(@PathVariable Long id) {
+        Branch branch = branches.findById(id).orElseThrow(() -> new NotFoundException("Branch not found"));
+        if ("MAIN".equalsIgnoreCase(branch.getCode()) || "Main".equalsIgnoreCase(branch.getName())) {
+            throw new BadRequestException("The default Main branch can't be deleted");
+        }
+        if (branches.count() <= 1) {
+            throw new BadRequestException("You can't delete the only branch");
+        }
+
+        // Native counts on purpose: the Hibernate branch filter must not hide rows from this check.
+        List<String> blockers = new ArrayList<>();
+        addBlocker(blockers, "user", "select count(*) from users where branch_id = ?", id);
+        addBlocker(blockers, "class", "select count(*) from classrooms where branch_id = ?", id);
+        addBlocker(blockers, "fee structure", "select count(*) from fee_structures where branch_id = ?", id);
+        addBlocker(blockers, "prefect assignment", "select count(*) from prefect_assignments where branch_id = ?", id);
+        addBlocker(blockers, "announcement", "select count(*) from announcements where branch_id = ?", id);
+        if (!blockers.isEmpty()) {
+            throw new BadRequestException("\"" + branch.getName() + "\" still has " + String.join(", ", blockers)
+                    + ". Move or remove them first, or mark the branch inactive instead.");
+        }
+        branches.delete(branch);
+        branches.flush();
+    }
+
+    private void addBlocker(List<String> blockers, String noun, String sql, Long branchId) {
+        Long count = jdbc.queryForObject(sql, Long.class, branchId);
+        if (count != null && count > 0) {
+            blockers.add(count + " " + noun + (count == 1 ? "" : "s"));
+        }
     }
 
     private void validate(BranchDTO request) {

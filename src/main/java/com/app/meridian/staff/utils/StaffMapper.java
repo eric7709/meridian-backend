@@ -15,6 +15,8 @@ public interface StaffMapper {
     @Mapping(target = "departmentName", source = "department.name")
     @Mapping(target = "userEmail", source = "user.email")
     @Mapping(target = "imageUrl", source = "user.imageUrl")
+    @Mapping(target = "branchId", source = "user.branchId")
+    @Mapping(target = "branchName", source = "user.branch.name")
     StaffResponseDTO toResponse(Staff entity);
 
     List<StaffResponseDTO> mapAllToResponse(List<Staff> entities);

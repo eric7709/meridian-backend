@@ -15,6 +15,8 @@ public interface StudentMapper {
     @Mapping(target = "currentClassName", source = "currentClass.name")
     @Mapping(target = "userEmail", source = "user.email")
     @Mapping(target = "imageUrl", source = "user.imageUrl")
+    @Mapping(target = "branchId", source = "user.branchId")
+    @Mapping(target = "branchName", source = "user.branch.name")
     @Mapping(target = "departmentId", source = "department.id")
     @Mapping(target = "departmentName", source = "department.name")
     @Mapping(target = "departmentCode", source = "department.code")

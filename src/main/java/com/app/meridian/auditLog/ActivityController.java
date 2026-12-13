@@ -23,7 +23,13 @@ public class ActivityController {
 
     @GetMapping("/recent")
     @PreAuthorize("hasAnyRole('ADMIN','IT_SUPPORT')")
-    public List<AuditLogResponseDTO> recent() {
-        return getRecentActivity.recent().stream().map(auditLogMapper::toResponse).toList();
+    public List<AuditLogResponseDTO> recent(
+            @org.springframework.web.bind.annotation.RequestParam(required = false)
+            @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+            java.time.LocalDate from,
+            @org.springframework.web.bind.annotation.RequestParam(required = false)
+            @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+            java.time.LocalDate to) {
+        return getRecentActivity.recent(from, to).stream().map(auditLogMapper::toResponse).toList();
     }
 }
