@@ -1,6 +1,8 @@
 package com.app.meridian.timetableSlot;
 
 import java.time.LocalTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import com.app.meridian.common.BaseEntity;
 import com.app.meridian.teachingAssignment.TeachingAssignment;
 import com.app.meridian.term.Term;
@@ -13,6 +15,8 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.JoinTable;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
@@ -50,6 +54,14 @@ public class TimetableSlot extends BaseEntity {
     @OnDelete(action = OnDeleteAction.CASCADE)
     @NotNull
     private TeachingAssignment assignment;
+
+    /** Additional teachers for the same class/subject lesson. The legacy assignment column remains
+     * the primary assignment so existing timetable rows continue to work without data conversion. */
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "timetable_slot_assignments",
+            joinColumns = @JoinColumn(name = "timetable_slot_id"),
+            inverseJoinColumns = @JoinColumn(name = "assignment_id"))
+    private Set<TeachingAssignment> additionalAssignments = new LinkedHashSet<>();
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "term_id", nullable = false, foreignKey = @ForeignKey(name = "fk_timetable_slots_term"))

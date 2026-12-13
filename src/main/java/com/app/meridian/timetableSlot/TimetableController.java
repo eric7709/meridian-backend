@@ -73,12 +73,12 @@ public class TimetableController {
     @GetMapping("/timetable/availability")
     @PreAuthorize("hasAnyRole('ADMIN','IT_SUPPORT')")
     public SlotAvailabilityResponseDTO availability(
-            @RequestParam Long assignmentId, @RequestParam Long termId,
+            @RequestParam(required = false) Long assignmentId, @RequestParam(required = false) List<Long> assignmentIds, @RequestParam Long termId,
             @RequestParam com.app.meridian.timetableSlot.enums.DayOfWeek dayOfWeek,
             @RequestParam java.time.LocalTime startTime, @RequestParam java.time.LocalTime endTime,
             @RequestParam(required = false) Long excludeSlotId) {
         return scheduleSlot.checkAvailability(
-                new SlotRequestDTO(assignmentId, termId, dayOfWeek, startTime, endTime, null), excludeSlotId);
+                new SlotRequestDTO(assignmentId, termId, dayOfWeek, startTime, endTime, null, null, assignmentIds), excludeSlotId);
     }
 
     @PostMapping("/timetable")

@@ -1,5 +1,7 @@
 package com.app.meridian.teachingAssignment.services;
 
+import com.app.meridian.branch.BranchContext;
+
 import com.app.meridian.academicSession.AcademicSession;
 import com.app.meridian.classroom.ClassRoom;
 import com.app.meridian.exceptions.ConflictException;
@@ -28,6 +30,9 @@ public class CreateTeachingAssignment {
     @Transactional
     public TeachingAssignment create(TeachingAssignmentRequestDTO request) {
         ValidationUtils.requireNonNull(request, "Request body");
+        if (BranchContext.current() <= 0) {
+            throw new com.app.meridian.exceptions.BadRequestException("Select a branch before creating teacher assignments.");
+        }
         ValidationUtils.requireNonNull(request.teacherId(), "teacher");
         ValidationUtils.requireNonNull(request.subjectId(), "subject");
         ValidationUtils.requireNonNull(request.classId(), "classRoom");

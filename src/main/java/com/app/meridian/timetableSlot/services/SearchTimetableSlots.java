@@ -69,7 +69,11 @@ public class SearchTimetableSlots {
                         cb.like(cb.lower(root.get("room")), needle)));
             }
             if (criteria.getAssignmentId() != null) {
-                predicates.add(cb.equal(root.get("assignment").get("id"), criteria.getAssignmentId()));
+                var extraAssignment = root.join("additionalAssignments", jakarta.persistence.criteria.JoinType.LEFT);
+                predicates.add(cb.or(
+                        cb.equal(root.get("assignment").get("id"), criteria.getAssignmentId()),
+                        cb.equal(extraAssignment.get("id"), criteria.getAssignmentId())));
+                query.distinct(true);
             }
             if (criteria.getTermId() != null) {
                 predicates.add(cb.equal(root.get("term").get("id"), criteria.getTermId()));

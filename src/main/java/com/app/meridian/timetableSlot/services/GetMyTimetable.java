@@ -55,7 +55,9 @@ public class GetMyTimetable {
         DayOfWeek targetDay = resolveDay(day);
         return slots.stream()
                 .filter(slot -> scopedTeacherId == null
-                        || slot.getAssignment().getTeacher().getId().equals(scopedTeacherId))
+                        || java.util.stream.Stream.concat(java.util.stream.Stream.of(slot.getAssignment()),
+                                slot.getAdditionalAssignments().stream())
+                                .anyMatch(a -> a.getTeacher().getId().equals(scopedTeacherId)))
                 .filter(slot -> scopedClassId == null
                         || slot.getAssignment().getClassRoom().getId().equals(scopedClassId))
                 .filter(slot -> targetDay == null || slot.getDayOfWeek() == targetDay)

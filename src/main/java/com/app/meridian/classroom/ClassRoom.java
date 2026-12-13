@@ -33,6 +33,10 @@ public class ClassRoom extends BaseEntity implements com.app.meridian.branch.Bra
     @Column(name = "branch_id", updatable = false)
     private Long branchId;
 
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "branch_id", insertable = false, updatable = false)
+    private com.app.meridian.branch.Branch branch;
+
     @lombok.Getter @lombok.Setter
     @Column(name = "captain_id")
     private Long captainId;

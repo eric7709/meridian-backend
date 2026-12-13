@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.app.meridian.auth.dto.ChangePasswordRequestDTO;
+import com.app.meridian.auth.services.ChangePasswordService;
 import com.app.meridian.auth.dto.ForgotPasswordRequestDTO;
 import com.app.meridian.auth.dto.ForgotPasswordResponseDTO;
 import com.app.meridian.auth.dto.LoginRequestDTO;
@@ -33,6 +35,7 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/api/meridian/auth")
 public class AuthController {
 
+    private final ChangePasswordService changePasswordService;
     private final LoginService loginService;
     private final TokenIssuer tokenIssuer;
     private final LogoutService logoutService;
@@ -85,6 +88,13 @@ public class AuthController {
      * here with the new password. 204 on success, 400 when the token is unknown, spent or expired
      * (or the password is too weak), and every session of the account is revoked.
      */
+    /** Changes the password for the currently authenticated account. */
+    @PostMapping("/change-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@RequestBody ChangePasswordRequestDTO request) {
+        changePasswordService.change(request);
+    }
+
     @PostMapping("/reset-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resetPassword(@RequestBody ResetPasswordRequestDTO request) {

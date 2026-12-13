@@ -70,7 +70,8 @@ public class RegisterStaff {
 
         Staff saved = createStaff.create(new StaffRequestDTO(
                 staffNo, request.staffRole(), request.employmentType(), request.phone(), user.getId(),
-                request.departmentId()));
+                request.departmentId(), request.nationality(), request.stateOfOrigin(), request.lgaOfOrigin(),
+                request.religion(), request.homeAddress()));
         sendLoginDetailsAfterCommit(email, fullName, staffNo, password);
         return saved;
     }

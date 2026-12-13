@@ -18,6 +18,7 @@ public class ClassRoomResponseDTO {
     private String name;
     private Level level;
     private String arm;
+    private String classKey;
     private Long departmentId;
     private String departmentName;
     private Long formTeacherId;

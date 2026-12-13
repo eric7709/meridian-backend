@@ -12,6 +12,8 @@ public interface TeachingAssignmentMapper {
     @Mapping(target = "teacherId", source = "teacher.id")
     @Mapping(target = "subjectId", source = "subject.id")
     @Mapping(target = "classId", source = "classRoom.id")
+    @Mapping(target = "branchId", source = "classRoom.branchId")
+    @Mapping(target = "branchName", source = "classRoom.branch.name")
     @Mapping(target = "sessionId", source = "session.id")
     @Mapping(target = "teacherName", source = "teacher.user.fullName")
     @Mapping(target = "subjectName", source = "subject.name")

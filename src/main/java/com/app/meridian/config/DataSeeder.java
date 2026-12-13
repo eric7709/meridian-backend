@@ -234,9 +234,9 @@ public class DataSeeder implements CommandLineRunner {
         User adminUser = user("ADM/001", "admin@meridian.test", "Adaeze Obi", Role.ADMIN);
         User itUser = user("ITS/001", "itsupport@meridian.test", "Femi Adeleke", Role.IT_SUPPORT);
         User teacherUser = user("TCH/001", "teacher@meridian.test", "Chinedu Bello", Role.TEACHER);
-        staff(adminUser, "STF2026001", StaffRole.ADMIN, staffUnits.get("Senate"));
-        staff(itUser, "STF2026002", StaffRole.IT_SUPPORT, staffUnits.get("IT"));
-        Staff chinedu = staff(teacherUser, "STF2026003", StaffRole.TEACHER, departments.get(0));
+        staff(adminUser, staffNo(2026, "MAIN", 1), StaffRole.ADMIN, staffUnits.get("Senate"));
+        staff(itUser, staffNo(2026, "MAIN", 2), StaffRole.IT_SUPPORT, staffUnits.get("IT"));
+        Staff chinedu = staff(teacherUser, staffNo(2026, "MAIN", 3), StaffRole.TEACHER, departments.get(0));
 
         List<Staff> teachers = new ArrayList<>();
         teachers.add(chinedu);
@@ -244,7 +244,7 @@ public class DataSeeder implements CommandLineRunner {
             Department department = departments.get(i % departments.size());
             User user = user(String.format("TCH/%03d", i), "teacher" + i + "@meridian.test",
                     name(i + 7), Role.TEACHER);
-            teachers.add(staff(user, String.format("STF2026%03d", i + 2), StaffRole.TEACHER, department));
+            teachers.add(staff(user, staffNo(2026, "MAIN", i + 2), StaffRole.TEACHER, department));
         }
 
         List<ClassRoom> currentClasses = classes(teachers, true);
@@ -630,6 +630,14 @@ public class DataSeeder implements CommandLineRunner {
         user.setActive(true);
         user.setPasswordHash(passwordHash);
         return userRepository.save(user);
+    }
+
+    /** Branch-coded staff number: STF + year + branch code + four-digit serial. */
+    private String staffNo(int year, String branchCode, int serial) {
+        String normalizedCode = branchCode == null ? "MAIN"
+                : branchCode.trim().toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z0-9]", "");
+        if (normalizedCode.isBlank()) normalizedCode = "MAIN";
+        return "STF" + year + normalizedCode + String.format(java.util.Locale.ROOT, "%04d", serial);
     }
 
     private Staff staff(User user, String staffNo, StaffRole role, Department department) {

@@ -8,6 +8,7 @@ import com.app.meridian.staff.dto.StaffSearchCriteria;
 import com.app.meridian.staff.services.CreateStaff;
 import com.app.meridian.staff.services.DeleteStaff;
 import com.app.meridian.staff.services.GetStaffById;
+import com.app.meridian.staff.services.GetCurrentStaff;
 import com.app.meridian.staff.services.RegisterStaff;
 import com.app.meridian.staff.services.SearchStaff;
 import com.app.meridian.staff.services.UpdateStaff;
@@ -28,6 +29,7 @@ public class StaffController {
     private final UpdateStaff updateStaff;
     private final DeleteStaff deleteStaff;
     private final GetStaffById getStaffById;
+    private final GetCurrentStaff getCurrentStaff;
     private final SearchStaff searchStaff;
     private final StaffMapper staffMapper;
 
@@ -51,6 +53,12 @@ public class StaffController {
     public PageResponse<StaffResponseDTO> search(StaffSearchCriteria criteria) {
         Page<Staff> page = searchStaff.search(criteria);
         return PageResponse.of(page, staffMapper::toResponse);
+    }
+
+    @GetMapping("/me")
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN','IT_SUPPORT','SUPERADMIN')")
+    public StaffResponseDTO getCurrent() {
+        return staffMapper.toResponse(getCurrentStaff.get());
     }
 
     @GetMapping("/{id}")

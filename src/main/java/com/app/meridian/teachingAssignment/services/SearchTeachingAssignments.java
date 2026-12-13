@@ -71,6 +71,7 @@ public class SearchTeachingAssignments {
                 String needle = "%" + criteria.getSearch().trim().toLowerCase() + "%";
                 predicates.add(cb.or(
                         cb.like(cb.lower(root.get("teacher").get("user").get("fullName")), needle),
+                        cb.like(cb.lower(root.get("teacher").get("staffNo")), needle),
                         cb.like(cb.lower(root.get("subject").get("name")), needle),
                         cb.like(cb.lower(root.get("classRoom").get("name")), needle)));
             }

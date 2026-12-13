@@ -9,6 +9,7 @@ import com.app.meridian.classroom.ClassRoom;
 import com.app.meridian.classroom.ClassRoomRepository;
 import com.app.meridian.classroom.dto.ClassRoomSearchCriteria;
 import com.app.meridian.exceptions.BadRequestException;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -65,9 +66,20 @@ public class SearchClasses {
             List<Predicate> predicates = new ArrayList<>();
             if (criteria.getSearch() != null && !criteria.getSearch().isBlank()) {
                 String needle = "%" + criteria.getSearch().trim().toLowerCase() + "%";
+                Expression<String> compactName = cb.function("replace", String.class,
+                        cb.lower(root.get("name")), cb.literal(" "), cb.literal(""));
+                Expression<String> normalizedArm = cb.function("replace", String.class,
+                        cb.lower(cb.coalesce(root.get("arm"), "")), cb.literal(" "), cb.literal(""));
+                Expression<String> compactNameAndArm = cb.concat(compactName, normalizedArm);
+                // Avoid appending an arm that is already part of the stored name,
+                // e.g. name="JSS1 F" and arm="F" must remain JSS1F, not JSS1FF.
+                Predicate armNotAlreadyInName = cb.not(cb.like(compactName,
+                        cb.concat(cb.literal("%"), normalizedArm)));
                 predicates.add(cb.or(
+                        cb.like(compactName, needle),
+                        cb.and(armNotAlreadyInName, cb.like(compactNameAndArm, needle)),
                         cb.like(cb.lower(root.get("name")), needle),
-                        cb.like(cb.lower(root.get("arm")), needle)));
+                        cb.like(normalizedArm, needle)));
             }
             if (criteria.getLevel() != null) {
                 predicates.add(cb.equal(root.get("level"), criteria.getLevel()));

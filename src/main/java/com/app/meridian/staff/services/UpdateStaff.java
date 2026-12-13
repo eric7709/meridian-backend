@@ -51,6 +51,11 @@ public class UpdateStaff {
         if (request.phone() != null && !request.phone().isBlank()) {
             entity.setPhone(request.phone().trim());
         }
+        if (request.nationality() != null) entity.setNationality(ValidationUtils.trimOrNull(request.nationality()));
+        if (request.stateOfOrigin() != null) entity.setStateOfOrigin(ValidationUtils.trimOrNull(request.stateOfOrigin()));
+        if (request.lgaOfOrigin() != null) entity.setLgaOfOrigin(ValidationUtils.trimOrNull(request.lgaOfOrigin()));
+        if (request.religion() != null) entity.setReligion(ValidationUtils.trimOrNull(request.religion()));
+        if (request.homeAddress() != null) entity.setHomeAddress(ValidationUtils.trimOrNull(request.homeAddress()));
 
         Staff saved = staffRepository.save(entity);
         staffEvents.broadcastUpdated(staffMapper.toResponse(saved));

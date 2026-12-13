@@ -18,6 +18,8 @@ public class TeachingAssignmentResponseDTO {
     private Long teacherId;
     private Long subjectId;
     private Long classId;
+    private Long branchId;
+    private String branchName;
     private Long sessionId;
     private String teacherName;
     private String subjectName;

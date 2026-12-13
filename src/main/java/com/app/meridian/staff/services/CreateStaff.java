@@ -52,6 +52,11 @@ public class CreateStaff {
         entity.setStaffRole(request.staffRole());
         entity.setEmploymentType(request.employmentType() == null ? EmploymentType.FULL_TIME : request.employmentType());
         entity.setPhone(ValidationUtils.trimOrNull(request.phone()));
+        entity.setNationality(ValidationUtils.trimOrNull(request.nationality()));
+        entity.setStateOfOrigin(ValidationUtils.trimOrNull(request.stateOfOrigin()));
+        entity.setLgaOfOrigin(ValidationUtils.trimOrNull(request.lgaOfOrigin()));
+        entity.setReligion(ValidationUtils.trimOrNull(request.religion()));
+        entity.setHomeAddress(ValidationUtils.trimOrNull(request.homeAddress()));
         entity.setUser(user);
         entity.setDepartment(department);
 

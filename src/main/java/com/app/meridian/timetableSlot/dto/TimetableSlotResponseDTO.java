@@ -26,4 +26,6 @@ public class TimetableSlotResponseDTO {
     private String subjectName;
     private String className;
     private String teacherName;
+    private java.util.List<Long> assignmentIds;
+    private java.util.List<String> teacherNames;
 }

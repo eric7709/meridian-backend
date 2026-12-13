@@ -1,5 +1,7 @@
 package com.app.meridian.teachingAssignment.services;
 
+import com.app.meridian.branch.BranchContext;
+
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -38,6 +40,9 @@ public class BulkCreateTeachingAssignments {
     @Transactional
     public BulkTeachingAssignmentResultDTO create(BulkTeachingAssignmentRequestDTO request) {
         ValidationUtils.requireNonNull(request, "Request body");
+        if (BranchContext.current() <= 0) {
+            throw new com.app.meridian.exceptions.BadRequestException("Select a branch before creating teacher assignments.");
+        }
         ValidationUtils.requireNotEmpty(request.teacherIds(), "At least one teacher");
         ValidationUtils.requireNonNull(request.subjectId(), "subject");
         ValidationUtils.requireNonNull(request.classId(), "classRoom");

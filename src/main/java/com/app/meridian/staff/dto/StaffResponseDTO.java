@@ -21,6 +21,11 @@ public class StaffResponseDTO {
     private StaffRole staffRole;
     private EmploymentType employmentType;
     private String phone;
+    private String nationality;
+    private String stateOfOrigin;
+    private String lgaOfOrigin;
+    private String religion;
+    private String homeAddress;
     private Long userId;
     private String userFullName;
     private Long departmentId;

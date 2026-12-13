@@ -11,6 +11,7 @@ public interface ResultSheetRepository extends JpaRepository<ResultSheet, Long>,
     boolean existsByCodeIgnoreCase(String value);
     boolean existsByCodeIgnoreCaseAndIdNot(String value, Long id);
     Optional<ResultSheet> findByCodeIgnoreCase(String value);
+    boolean existsByAssignmentId(Long assignmentId);
     boolean existsByAssignmentIdAndTermId(Long assignmentId, Long termId);
     Optional<ResultSheet> findByAssignmentIdAndTermId(Long assignmentId, Long termId);
     List<ResultSheet> findByAssignmentTeacherId(Long teacherId);
