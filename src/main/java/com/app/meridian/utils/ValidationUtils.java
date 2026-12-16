@@ -22,6 +22,13 @@ public final class ValidationUtils {
         }
     }
 
+    /** For partial updates: a field that is sent must not be blank, a field that is absent is left alone. */
+    public static void requireNonBlankIfPresent(String value, String field) {
+        if (value != null && value.isBlank()) {
+            throw new BadRequestException(field + " is required");
+        }
+    }
+
     public static void requireNotEmpty(Collection<?> value, String field) {
         if (value == null || value.isEmpty()) {
             throw new BadRequestException(field + " must not be empty");

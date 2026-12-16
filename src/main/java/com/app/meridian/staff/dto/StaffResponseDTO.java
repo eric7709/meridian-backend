@@ -26,11 +26,18 @@ public class StaffResponseDTO {
     private String lgaOfOrigin;
     private String religion;
     private String homeAddress;
+    private String placeOfBirth;
+    private String hometown;
+    private String residentialState;
+    private String residentialLga;
+    private String residentialCity;
     private Long userId;
     private String userFullName;
     private Long departmentId;
     private String departmentName;
     private String userEmail;
+    /** Whether the linked login account is active; false means the staff member is deactivated. */
+    private Boolean userActive;
     private String imageUrl;
     private Long branchId;
     private String branchName;

@@ -368,49 +368,16 @@ POST /attendance {"classId":2,"entries":[{"studentId":5,"status":"PRESENT"}]}   
 
 ### Images: student, teacher, admin, logo
 
-Every picture goes through the API, never from the browser to Cloudinary — the secret stays here.
-`users.image_url` backs the student, teacher and admin photos (they are all one account row), and
-`school_settings.logo_url` the crest. Both come back in the responses as `imageUrl` / `logoUrl`.
+The frontend uploads images through its `/api/upload` route to Cloudinary. That route requires a
+signed-in user, accepts JPG, PNG and WebP files up to 5 MB, and applies an 800-by-800 size limit.
+Cloudinary credentials are server-side environment variables and must not use a `NEXT_PUBLIC_` prefix.
+The frontend then sends only the resulting HTTPS Cloudinary URL to Spring Boot. The API validates
+that URL before storing it in `users.image_url` or `school_settings.logo_url`; image links are
+returned as `imageUrl` / `logoUrl`.
 
-```
-POST /api/meridian/uploads/images          multipart file + purpose + optional userId  -> 202 queued
-POST /api/meridian/uploads/images/sync     same, answers with the URL                  -> 201 done
-GET  /api/meridian/uploads/images/{jobId}  poll the queued one: QUEUED / COMPLETED / FAILED
-POST /api/meridian/settings/logo           admin only, compressed and stored, 200 with the settings
-```
-
-`purpose` decides where the URL lands: `USER_AVATAR` (the caller's own account, whatever `userId`
-says), `STUDENT_PHOTO` / `STAFF_PHOTO` (admin or IT support, `userId` required), `SCHOOL_LOGO`
-(admin), `OTHER` (URL returned, nothing saved).
-
-**The worker.** Compression and the Cloudinary round trip run on a pool of 2–4 threads
-(`MediaWorkerConfig`), so a form submit returns in milliseconds with a job id instead of waiting for
-the network. When the queue is full the caller runs the job itself rather than losing the picture.
-The finished URL is written to the row by the worker and pushed to `/topic/users/updated`, so a
-screen that was already open refreshes itself.
-
-**Compression** replaces the `sharp` call: JDK `ImageIO` downscales to `meridian.uploads.max-width`
-(1200, never upscaling), re-encodes JPEG at `jpeg-quality` (0.8), keeps PNG when the source has
-transparency and flattens onto white otherwise. Input over `max-bytes` (5MB) is refused before any
-worker sees it.
-
-**Cloudinary is optional.** With `meridian.cloudinary.enabled=false` (the default) the bytes go to
-`meridian.uploads.directory` and are served from `/uploads/**`, so uploads work with no account, no
-network and no credentials in the repo. Fill these in, flip the switch, restart:
-
-```yaml
-meridian:
-  cloudinary:
-    enabled: true
-    cloud-name: ${CLOUDINARY_CLOUD_NAME:}     # placeholder — fill in when the account exists
-    api-key: ${CLOUDINARY_API_KEY:}
-    api-secret: ${CLOUDINARY_API_SECRET:}     # server-side only, never NEXT_PUBLIC_*
-    folder: ${CLOUDINARY_FOLDER:meridian}
-```
-
-`.env.example` lists every variable. Uploads are **signed** (SHA-1 over `folder`, `public_id`,
-`timestamp` + the secret) and sent to `https://api.cloudinary.com/v1_1/{cloud}/image/upload` with a
-plain `java.net.http.HttpClient` — no Cloudinary SDK on the classpath.
+Changing the school logo uses `PATCH /api/meridian/settings/logo` with an `imageUrl` body and is
+admin-only. Student and staff photos are supplied as image URLs when registering or changing a
+photo.
 
 ### Status codes
 
@@ -500,7 +467,7 @@ meridian:
 ## Tests
 
 ```bash
-mvn -B test        # 25 tests, on JDK 25
+mvn -B test        # 47 tests, on JDK 25
 ```
 
 - `ResultsWorkflowTest` — sheet creation, roster, marks, grade lookup, submit/approve, student visibility,
@@ -514,8 +481,6 @@ mvn -B test        # 25 tests, on JDK 25
 - `AttendanceRegisterTest` — the register loads from just a class id, marking needs no term or date, the echo
   matches the active term and today, re-marking corrects instead of duplicating, and a date outside the
   session is `400` (3 tests).
-- `ImageUploadTest` — a 2000px photo is downscaled to 1200 and stored, the URL lands on the account, the
-  queued form completes on the worker, the logo is admin-only, and bad input never reaches a worker (5 tests).
 
 The suite passes with and without a Redis server running: with one, the cache and limiter exercise the
 Redis path; without, the same assertions run against the in-memory fallback. `RateLimitTest` clears the
@@ -627,12 +592,6 @@ workflow, portals, timetable, attendance, fees, leave, tickets, settings) are ed
 - `GET   ` `/api/meridian/attendance/today`
 - `POST  ` `/api/meridian/attendance`
 - `GET   ` `/api/meridian/attendance/summary`
-
-**Media**
-
-- `GET   ` `/api/meridian/uploads/images/{jobId}`
-- `POST  ` `/api/meridian/uploads/images`
-- `POST  ` `/api/meridian/uploads/images/sync`
 
 **AuditLog**
 

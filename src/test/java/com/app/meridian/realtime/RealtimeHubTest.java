@@ -39,4 +39,21 @@ class RealtimeHubTest {
     void otherRolesAreNotReached() {
         assertThat(RealtimeHub.reachesRole(Role.TEACHER, 3, Role.ADMIN, 3L)).isFalse();
     }
+
+    @Test
+    void aSchoolWideEventForSeveralRolesReachesThoseRolesInEveryBranch() {
+        var roles = java.util.EnumSet.of(Role.TEACHER, Role.ADMIN);
+        assertThat(RealtimeHub.reachesRoles(Role.TEACHER, 3, roles, null)).isTrue();
+        assertThat(RealtimeHub.reachesRoles(Role.ADMIN, 4, roles, null)).isTrue();
+        assertThat(RealtimeHub.reachesRoles(Role.STUDENT, 3, roles, null)).isFalse();
+    }
+
+    @Test
+    void aBranchEventForSeveralRolesStaysInThatBranch() {
+        var roles = java.util.EnumSet.of(Role.TEACHER, Role.ADMIN);
+        assertThat(RealtimeHub.reachesRoles(Role.TEACHER, 3, roles, 3L)).isTrue();
+        assertThat(RealtimeHub.reachesRoles(Role.TEACHER, 4, roles, 3L)).isFalse();
+        assertThat(RealtimeHub.reachesRoles(Role.ADMIN, 0, roles, 3L)).isTrue();
+        assertThat(RealtimeHub.reachesRoles(Role.STUDENT, 3, roles, 3L)).isFalse();
+    }
 }

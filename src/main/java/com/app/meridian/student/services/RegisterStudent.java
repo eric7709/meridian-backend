@@ -10,7 +10,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.app.meridian.auth.services.PasswordResetService;
 import com.app.meridian.config.SchoolCalendar;
+import com.app.meridian.branch.BranchContext;
 import com.app.meridian.department.Department;
+import com.app.meridian.media.ImageUrlPolicy;
 import com.app.meridian.exceptions.BadRequestException;
 import com.app.meridian.student.Student;
 import com.app.meridian.student.StudentEvents;
@@ -51,6 +53,7 @@ public class RegisterStudent {
     private final StudentCredentialsMailer credentialsMailer;
     private final PasswordResetService passwordResetService;
     private final SchoolCalendar schoolCalendar;
+    private final ImageUrlPolicy imageUrlPolicy;
 
     @Transactional
     public Student register(StudentRegistrationRequestDTO request) {
@@ -60,10 +63,30 @@ public class RegisterStudent {
         ValidationUtils.requireNonBlank(request.email(), "Email");
         ValidationUtils.requireNonNull(request.gender(), "Gender");
         ValidationUtils.requireNonNull(request.dob(), "Date of birth");
+        // A student always belongs to a department: it sets their admission number and what they study.
+        ValidationUtils.requireNonNull(request.departmentId(), "Department");
+        ValidationUtils.requireNonBlank(request.nationality(), "Nationality");
+        ValidationUtils.requireNonBlank(request.stateOfOrigin(), "State of origin");
+        ValidationUtils.requireNonBlank(request.lgaOfOrigin(), "Local government area of origin");
+        ValidationUtils.requireNonBlank(request.hometown(), "Hometown (town or village of origin)");
+        ValidationUtils.requireNonBlank(request.placeOfBirth(), "Place of birth");
+        ValidationUtils.requireNonBlank(request.religion(), "Religion");
+        ValidationUtils.requireNonBlank(request.homeAddress(), "Home address");
+        ValidationUtils.requireNonBlank(request.residentialCity(), "City / town of residence");
+        ValidationUtils.requireNonBlank(request.residentialLga(), "Local government area of residence");
+        ValidationUtils.requireNonBlank(request.residentialState(), "State of residence");
         List<GuardianRequestDTO> guardians = request.guardians() == null ? List.of() : request.guardians();
         ValidationUtils.requireNotEmpty(guardians, "At least one parent or guardian");
         guardians.forEach(this::requireGuardian);
 
+        // A branch admin registers into their own branch. A superadmin's accounts are not stamped
+        // automatically (they may place an account in any branch), so the branch chosen in the top bar
+        // or on the form has to be passed on explicitly, exactly as staff registration does.
+        long branchId = BranchContext.current();
+        if (branchId <= 0) {
+            throw new BadRequestException("Select a branch before registering a student");
+        }
+        String imageUrl = imageUrlPolicy.clean(request.imageUrl());
         Department department = entityResolver.resolveDepartment(request.departmentId());
         if (department != null && department.getType() == com.app.meridian.department.enums.DepartmentType.STAFF_ONLY) {
             throw new BadRequestException(department.getName() + " is a staff-only department. Students cannot be placed in it.");
@@ -78,7 +101,8 @@ public class RegisterStudent {
         String email = request.email().trim();
 
         var user = createUserAccount.create(
-                new UserAccountRequestDTO(admissionNo, email, password, fullName, Role.STUDENT, true));
+                new UserAccountRequestDTO(admissionNo, email, password, fullName, Role.STUDENT, true, branchId));
+        user.setImageUrl(imageUrl);
 
         Student student = new Student();
         student.setUser(user);
@@ -94,6 +118,11 @@ public class RegisterStudent {
         student.setLgaOfOrigin(ValidationUtils.trimOrNull(request.lgaOfOrigin()));
         student.setReligion(ValidationUtils.trimOrNull(request.religion()));
         student.setHomeAddress(ValidationUtils.trimOrNull(request.homeAddress()));
+        student.setPlaceOfBirth(ValidationUtils.trimOrNull(request.placeOfBirth()));
+        student.setHometown(ValidationUtils.trimOrNull(request.hometown()));
+        student.setResidentialState(ValidationUtils.trimOrNull(request.residentialState()));
+        student.setResidentialLga(ValidationUtils.trimOrNull(request.residentialLga()));
+        student.setResidentialCity(ValidationUtils.trimOrNull(request.residentialCity()));
         student.setBloodGroup(ValidationUtils.trimOrNull(request.bloodGroup()));
         student.setGenotype(ValidationUtils.trimOrNull(request.genotype()));
         student.setMedicalNotes(ValidationUtils.trimOrNull(request.medicalNotes()));

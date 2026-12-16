@@ -24,7 +24,8 @@ public class DeleteAnnouncement {
         Announcement announcement = announcementRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Announcement not found"));
         SchoolWideGuard.requireCanChange(announcement);
+        // tell people first: the event is only sent once the delete commits
+        announcementEvents.broadcastDeleted(announcement);
         announcementRepository.delete(announcement);
-        announcementEvents.broadcastDeleted(id);
     }
 }

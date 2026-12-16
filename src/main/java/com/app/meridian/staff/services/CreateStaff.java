@@ -57,6 +57,11 @@ public class CreateStaff {
         entity.setLgaOfOrigin(ValidationUtils.trimOrNull(request.lgaOfOrigin()));
         entity.setReligion(ValidationUtils.trimOrNull(request.religion()));
         entity.setHomeAddress(ValidationUtils.trimOrNull(request.homeAddress()));
+        entity.setPlaceOfBirth(ValidationUtils.trimOrNull(request.placeOfBirth()));
+        entity.setHometown(ValidationUtils.trimOrNull(request.hometown()));
+        entity.setResidentialState(ValidationUtils.trimOrNull(request.residentialState()));
+        entity.setResidentialLga(ValidationUtils.trimOrNull(request.residentialLga()));
+        entity.setResidentialCity(ValidationUtils.trimOrNull(request.residentialCity()));
         entity.setUser(user);
         entity.setDepartment(department);
 
@@ -84,6 +89,15 @@ public class CreateStaff {
             throw new com.app.meridian.exceptions.BadRequestException("The branch code must contain letters or numbers");
         }
 
+        return nextStaffNoForCode(branchCode);
+    }
+
+    /** Super administrators belong to no branch, so their numbers use the "MAIN" code. */
+    public String nextSuperAdminStaffNo() {
+        return nextStaffNoForCode("MAIN");
+    }
+
+    private String nextStaffNoForCode(String branchCode) {
         String prefix = "STF" + Year.now().getValue() + branchCode;
         int highest = 0;
         Pattern suffixPattern = Pattern.compile("^" + Pattern.quote(prefix) + "(\\d+)$", Pattern.CASE_INSENSITIVE);

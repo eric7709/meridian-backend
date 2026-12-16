@@ -46,8 +46,11 @@ public class PrefectController {
     public record PostDTO(Long id, String title, PrefectPost.Section section, Long studentId,
                           String studentName, String studentNo, String className) {}
 
-    /** One student who could take a post, and the post they already hold (if any). */
-    public record CandidateDTO(Long id, String fullName, String studentNo, String className, String heldPost) {}
+    /**
+     * One student on the assign list, and the post they already hold (if any). {@code eligible} is false
+     * for a student in the other section (a junior cannot be a senior prefect), who is listed but cannot be picked.
+     */
+    public record CandidateDTO(Long id, String fullName, String studentNo, String className, String heldPost, boolean eligible) {}
 
     public record CandidatePage(List<CandidateDTO> data, long total, int page, int limit, int totalPages) {}
 
@@ -73,9 +76,10 @@ public class PrefectController {
     }
 
     /**
-     * The students who can take this post: active students enrolled this session in the post's section
-     * (junior or senior), searchable by name or student number. Students who already hold another post
-     * are included with that post's title so the screen can show why they cannot be picked.
+     * Every active student of the branch enrolled this session, searchable by name or student number.
+     * Students in the post's section (junior or senior) come first; the others are listed after them,
+     * marked not eligible. Students who already hold another post carry that post's title so the screen
+     * can show why they cannot be picked.
      */
     @GetMapping("/{id}/students")
     @PreAuthorize("hasRole('ADMIN')")
@@ -97,25 +101,8 @@ public class PrefectController {
         int size = Math.min(Math.max(limit, 1), 50);
         int index = Math.max(page - 1, 0);
 
-        Specification<Enrollment> eligible = (root, query, cb) -> {
-            Path<Object> student = root.get("student");
-            List<Predicate> where = new ArrayList<>();
-            where.add(cb.equal(root.get("session").get("id"), sessionId));
-            where.add(cb.equal(student.get("status"), StudentStatus.ACTIVE));
-            where.add(root.get("classRoom").get("level").in(levels));
-            if (!needle.isEmpty()) {
-                String like = "%" + needle + "%";
-                where.add(cb.or(
-                        cb.like(cb.lower(student.get("studentNo")), like),
-                        cb.like(cb.lower(student.get("user").get("fullName")), like)));
-            }
-            // Alphabetical; skipped for the count query, which has nothing to order.
-            if (query.getResultType() != Long.class && query.getResultType() != long.class) {
-                query.orderBy(cb.asc(student.get("user").get("fullName")));
-            }
-            return cb.and(where.toArray(new Predicate[0]));
-        };
-        Page<Enrollment> found = enrollments.findAll(eligible, PageRequest.of(index, size));
+        Specification<Enrollment> everyone = activeStudents(sessionId, levels, needle);
+        Page<Enrollment> found = enrollments.findAll(everyone, PageRequest.of(index, size));
 
         Map<Long, String> held = new HashMap<>();
         assignments.findAll().forEach(a -> held.put(a.getStudentId(), a.getPost().getTitle()));
@@ -125,9 +112,38 @@ public class PrefectController {
                         e.getStudent().getUser().getFullName(),
                         e.getStudent().getStudentNo(),
                         e.getClassRoom().getName(),
-                        held.get(e.getStudent().getId())))
+                        held.get(e.getStudent().getId()),
+                        levels.contains(e.getClassRoom().getLevel())))
                 .toList();
         return new CandidatePage(data, found.getTotalElements(), index + 1, size, found.getTotalPages());
+    }
+
+    /**
+     * Active students enrolled in the session, optionally matching a name or number. Those at the
+     * {@code firstLevels} (the post's section) are sorted ahead of the rest, then alphabetically.
+     */
+    private Specification<Enrollment> activeStudents(Long sessionId, List<Level> firstLevels, String needle) {
+        return (root, query, cb) -> {
+            Path<Object> student = root.get("student");
+            List<Predicate> where = new ArrayList<>();
+            where.add(cb.equal(root.get("session").get("id"), sessionId));
+            where.add(cb.equal(student.get("status"), StudentStatus.ACTIVE));
+            if (!needle.isEmpty()) {
+                String like = "%" + needle + "%";
+                where.add(cb.or(
+                        cb.like(cb.lower(student.get("studentNo")), like),
+                        cb.like(cb.lower(student.get("user").get("fullName")), like)));
+            }
+            // Ordering is skipped for the count query, which has nothing to order.
+            if (query.getResultType() != Long.class && query.getResultType() != long.class) {
+                query.orderBy(
+                        cb.asc(cb.<Integer>selectCase()
+                                .when(root.get("classRoom").get("level").in(firstLevels), 0)
+                                .otherwise(1)),
+                        cb.asc(student.get("user").get("fullName")));
+            }
+            return cb.and(where.toArray(new Predicate[0]));
+        };
     }
 
     @PostMapping

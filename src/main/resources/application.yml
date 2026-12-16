@@ -34,7 +34,7 @@ spring:
       path: /h2-console
   servlet:
     multipart:
-      # an image may be 5MB (meridian.uploads.max-bytes); the request carries a little more than that
+      # score sheets are uploaded as files; 5MB is plenty
       max-file-size: 5MB
       max-request-size: 6MB
   jackson:
@@ -117,24 +117,13 @@ meridian:
     log-credentials-without-mail: ${LOG_CREDENTIALS_WITHOUT_MAIL:false}
   seed:
     enabled: true
-  uploads:
-    directory: uploads
-    # images are resized down to this width and re-encoded before they are stored
-    max-width: 1200
-    jpeg-quality: 0.8
-    max-bytes: 5MB
-    # prefix for the URLs the local backend returns; leave empty for /uploads/... on this host
-    public-base-url: ""
-  # Cloudinary — fill these in when the account is ready, then set enabled: true.
-  # Nothing here is NEXT_PUBLIC_: the secret stays on the server and the browser never uploads directly.
-  cloudinary:
-    enabled: ${CLOUDINARY_ENABLED:false}
-    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
-    api-key: ${CLOUDINARY_API_KEY:}
-    api-secret: ${CLOUDINARY_API_SECRET:}
-    folder: ${CLOUDINARY_FOLDER:meridian}
-    # regional endpoint if your account uses one; a stub can point this at localhost in tests
-    api-base: ${CLOUDINARY_API_BASE:https://api.cloudinary.com}
+    # true = empty every table, then seed again (dev only, refused under the prod profile).
+    # Use it for one start, then turn it off: it wipes your data on every start while it is on.
+    reset: ${SEED_RESET:false}
+  media:
+    # Photos are uploaded by the Next.js app straight to Cloudinary and only the link is sent here.
+    # Comma-separated hosts the API will accept a photo link from.
+    image-hosts: ${IMAGE_HOSTS:res.cloudinary.com}
 
 springdoc:
   swagger-ui:

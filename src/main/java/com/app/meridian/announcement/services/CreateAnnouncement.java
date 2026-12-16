@@ -64,7 +64,7 @@ public class CreateAnnouncement {
         entity.setCreatedBy(createdBy);
 
         Announcement saved = announcementRepository.save(entity);
-        announcementEvents.broadcastCreated(announcementMapper.toResponse(saved));
+        announcementEvents.broadcastCreated(saved);
         return saved;
     }
 }

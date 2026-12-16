@@ -75,6 +75,21 @@ public class Student extends BaseEntity {
     @Column(name = "home_address", nullable = true)
     private String homeAddress;
 
+    @Column(name = "place_of_birth", nullable = true)
+    private String placeOfBirth;
+
+    @Column(name = "hometown", nullable = true)
+    private String hometown;
+
+    @Column(name = "residential_state", nullable = true)
+    private String residentialState;
+
+    @Column(name = "residential_lga", nullable = true)
+    private String residentialLga;
+
+    @Column(name = "residential_city", nullable = true)
+    private String residentialCity;
+
     @Column(name = "blood_group", nullable = true)
     private String bloodGroup;
 

@@ -79,7 +79,7 @@ public class UpdateAnnouncement {
         }
 
         Announcement saved = announcementRepository.save(entity);
-        announcementEvents.broadcastUpdated(announcementMapper.toResponse(saved));
+        announcementEvents.broadcastUpdated(saved);
         return saved;
     }
 }

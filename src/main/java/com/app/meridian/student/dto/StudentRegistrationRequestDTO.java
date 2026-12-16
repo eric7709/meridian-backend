@@ -26,9 +26,16 @@ public record StudentRegistrationRequestDTO(
         String lgaOfOrigin,
         String religion,
         String homeAddress,
+        String placeOfBirth,
+        String hometown,
+        String residentialState,
+        String residentialLga,
+        String residentialCity,
         String bloodGroup,
         String genotype,
         String medicalNotes,
         String previousSchool,
-        List<GuardianRequestDTO> guardians) {
+        List<GuardianRequestDTO> guardians,
+        /** Link of a photo already uploaded to image storage; optional. */
+        String imageUrl) {
 }

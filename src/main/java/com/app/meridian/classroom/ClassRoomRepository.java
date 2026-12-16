@@ -14,4 +14,6 @@ public interface ClassRoomRepository extends JpaRepository<ClassRoom, Long>, Jpa
 
     java.util.List<ClassRoom> findByFormTeacherId(Long staffId);
 
+    java.util.List<ClassRoom> findByCaptainId(Long captainId);
+    java.util.List<ClassRoom> findByAssistantCaptainId(Long assistantCaptainId);
 }

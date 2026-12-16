@@ -41,7 +41,8 @@ public class ApproveResultSheet {
         if (sheet.getStatus() != ResultSheetStatus.PENDING) {
             throw new BadRequestException("Only a sheet that is pending review can be approved");
         }
-        Staff reviewer = getCurrentStaff.get();
+        // The superadmin has no staff profile; the sheet is then approved with no named reviewer.
+        Staff reviewer = getCurrentStaff.find().orElse(null);
         sheet.setStatus(ResultSheetStatus.APPROVED);
         sheet.setReviewedBy(reviewer);
         sheet.setReviewedAt(LocalDateTime.now());

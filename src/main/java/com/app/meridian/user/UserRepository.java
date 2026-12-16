@@ -56,4 +56,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
         return countByEmailInAnyBranchExcluding(value, id) > 0;
     }
 
+    /** The only way an account changes branch; used by transfers. */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
+    @Query(value = "update users set branch_id = :branchId, updated_at = current_timestamp where id = :id", nativeQuery = true)
+    void moveToBranch(@Param("id") Long id, @Param("branchId") Long branchId);
 }

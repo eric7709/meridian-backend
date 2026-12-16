@@ -92,10 +92,8 @@ public class UpdateSchoolSettings {
     @CacheEvict(cacheNames = CacheNames.SCHOOL_SETTINGS, allEntries = true)
     public SchoolSettings setLogo(String logoUrl) {
         SchoolSettings settings = getSchoolSettings.get();
-        if (logoUrl == null || logoUrl.isBlank()) {
-            throw new NotFoundException("Upload a JPG or PNG file first");
-        }
-        settings.setLogoUrl(logoUrl.trim());
+        // null removes the logo
+        settings.setLogoUrl(logoUrl == null || logoUrl.isBlank() ? null : logoUrl.trim());
         return schoolSettingsRepository.save(settings);
     }
 }

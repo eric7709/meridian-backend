@@ -41,7 +41,8 @@ public class RejectResultSheet {
             throw new BadRequestException("Only a sheet that is pending review can be rejected");
         }
         sheet.setStatus(ResultSheetStatus.REJECTED);
-        sheet.setReviewedBy(getCurrentStaff.get());
+        // The superadmin has no staff profile, so the reviewer stays empty for them.
+        sheet.setReviewedBy(getCurrentStaff.find().orElse(null));
         sheet.setReviewedAt(LocalDateTime.now());
         sheet.setRejectionReason(request.reason().trim());
         ResultSheet saved = resultSheetRepository.save(sheet);

@@ -85,7 +85,7 @@ public class UpdateStudent {
             entity.setGuardianPhone(ValidationUtils.trimOrNull(request.guardianPhone()));
         }
         if (request.clearDepartment()) {
-            entity.setDepartment(null);
+            throw new BadRequestException("A student must belong to a department");
         } else if (request.departmentId() != null) {
             Department department = entityResolver.resolveDepartment(request.departmentId());
             if (department != null
@@ -94,6 +94,16 @@ public class UpdateStudent {
             }
             entity.setDepartment(department);
         }
+        ValidationUtils.requireNonBlankIfPresent(request.nationality(), "Nationality");
+        ValidationUtils.requireNonBlankIfPresent(request.stateOfOrigin(), "State of origin");
+        ValidationUtils.requireNonBlankIfPresent(request.lgaOfOrigin(), "Local government area of origin");
+        ValidationUtils.requireNonBlankIfPresent(request.hometown(), "Hometown (town or village of origin)");
+        ValidationUtils.requireNonBlankIfPresent(request.placeOfBirth(), "Place of birth");
+        ValidationUtils.requireNonBlankIfPresent(request.religion(), "Religion");
+        ValidationUtils.requireNonBlankIfPresent(request.homeAddress(), "Home address");
+        ValidationUtils.requireNonBlankIfPresent(request.residentialCity(), "City / town of residence");
+        ValidationUtils.requireNonBlankIfPresent(request.residentialLga(), "Local government area of residence");
+        ValidationUtils.requireNonBlankIfPresent(request.residentialState(), "State of residence");
         if (request.nationality() != null) {
             entity.setNationality(ValidationUtils.trimOrNull(request.nationality()));
         }
@@ -108,6 +118,21 @@ public class UpdateStudent {
         }
         if (request.homeAddress() != null) {
             entity.setHomeAddress(ValidationUtils.trimOrNull(request.homeAddress()));
+        }
+        if (request.placeOfBirth() != null) {
+            entity.setPlaceOfBirth(ValidationUtils.trimOrNull(request.placeOfBirth()));
+        }
+        if (request.hometown() != null) {
+            entity.setHometown(ValidationUtils.trimOrNull(request.hometown()));
+        }
+        if (request.residentialState() != null) {
+            entity.setResidentialState(ValidationUtils.trimOrNull(request.residentialState()));
+        }
+        if (request.residentialLga() != null) {
+            entity.setResidentialLga(ValidationUtils.trimOrNull(request.residentialLga()));
+        }
+        if (request.residentialCity() != null) {
+            entity.setResidentialCity(ValidationUtils.trimOrNull(request.residentialCity()));
         }
         if (request.bloodGroup() != null) {
             entity.setBloodGroup(ValidationUtils.trimOrNull(request.bloodGroup()));

@@ -30,6 +30,7 @@ public class StudentController {
     private final SearchStudents searchStudents;
     private final StudentMapper studentMapper;
     private final RegisterStudent registerStudent;
+    private final com.app.meridian.student.services.SetStudentImage setStudentImage;
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
@@ -62,6 +63,13 @@ public class StudentController {
     @PreAuthorize("hasAnyRole('ADMIN','IT_SUPPORT')")
     public StudentResponseDTO update(@PathVariable Long id, @RequestBody StudentRequestDTO request) {
         return studentMapper.toResponse(updateStudent.update(id, request));
+    }
+
+    /** Sets (or, with a blank link, removes) the photo from a link the frontend already uploaded. */
+    @PatchMapping("/{id}/image")
+    @PreAuthorize("hasAnyRole('ADMIN','IT_SUPPORT')")
+    public StudentResponseDTO setImage(@PathVariable Long id, @RequestBody com.app.meridian.media.dto.ImageUrlRequestDTO request) {
+        return studentMapper.toResponse(setStudentImage.set(id, request.imageUrl()));
     }
 
     @DeleteMapping("/{id}")

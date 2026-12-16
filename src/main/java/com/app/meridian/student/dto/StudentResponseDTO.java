@@ -43,6 +43,11 @@ public class StudentResponseDTO {
     private String lgaOfOrigin;
     private String religion;
     private String homeAddress;
+    private String placeOfBirth;
+    private String hometown;
+    private String residentialState;
+    private String residentialLga;
+    private String residentialCity;
     private String bloodGroup;
     private String genotype;
     private String medicalNotes;

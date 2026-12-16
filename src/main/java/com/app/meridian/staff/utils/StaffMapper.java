@@ -14,6 +14,7 @@ public interface StaffMapper {
     @Mapping(target = "userFullName", source = "user.fullName")
     @Mapping(target = "departmentName", source = "department.name")
     @Mapping(target = "userEmail", source = "user.email")
+    @Mapping(target = "userActive", source = "user.active")
     @Mapping(target = "imageUrl", source = "user.imageUrl")
     @Mapping(target = "branchId", source = "user.branchId")
     @Mapping(target = "branchName", source = "user.branch.name")

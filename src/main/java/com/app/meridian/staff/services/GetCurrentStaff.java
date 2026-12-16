@@ -1,5 +1,7 @@
 package com.app.meridian.staff.services;
 
+import java.util.Optional;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +18,12 @@ import lombok.RequiredArgsConstructor;
 public class GetCurrentStaff {
 
     private final StaffRepository staffRepository;
+
+    /** The signed-in account's staff profile, or empty for accounts without one (the superadmin). */
+    @Transactional(readOnly = true)
+    public Optional<Staff> find() {
+        return staffRepository.findByUserId(SecurityUtils.userId());
+    }
 
     @Transactional(readOnly = true)
     public Staff get() {

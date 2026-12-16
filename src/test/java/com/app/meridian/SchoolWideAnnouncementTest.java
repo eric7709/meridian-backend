@@ -53,7 +53,7 @@ class SchoolWideAnnouncementTest {
         assertThatThrownBy(() -> delete.delete(5L)).isInstanceOf(ForbiddenException.class);
 
         verify(repository, never()).delete(any(Announcement.class));
-        verify(events, never()).broadcastDeleted(any());
+        verify(events, never()).broadcastDeleted(any(Announcement.class));
     }
 
     @Test
@@ -76,7 +76,7 @@ class SchoolWideAnnouncementTest {
         delete.delete(5L);
 
         verify(repository).delete(schoolWide);
-        verify(events).broadcastDeleted(5L);
+        verify(events).broadcastDeleted(schoolWide);
     }
 
     @Test

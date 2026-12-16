@@ -61,6 +61,21 @@ public class Staff extends BaseEntity {
     @Column(name = "home_address", nullable = true, length = 1000)
     private String homeAddress;
 
+    @Column(name = "place_of_birth", nullable = true)
+    private String placeOfBirth;
+
+    @Column(name = "hometown", nullable = true)
+    private String hometown;
+
+    @Column(name = "residential_state", nullable = true)
+    private String residentialState;
+
+    @Column(name = "residential_lga", nullable = true)
+    private String residentialLga;
+
+    @Column(name = "residential_city", nullable = true)
+    private String residentialCity;
+
     @OneToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "user_id", nullable = false, foreignKey = @ForeignKey(name = "fk_staff_user"), unique = true)
     @OnDelete(action = OnDeleteAction.CASCADE)

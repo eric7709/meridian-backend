@@ -47,61 +47,25 @@ public class BranchBootstrap {
             jdbc.execute("ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check");
             jdbc.execute("ALTER TABLE fee_structures DROP CONSTRAINT IF EXISTS uk_fee_structures_term_level");
         }
-        // The "Lekki Campus" demo branch is seeded on a brand-new install only. Seeding it on every
-        // start would bring a deleted branch back the next time the server restarts.
-        boolean freshInstall = branches.findByNameIgnoreCase("Main").isEmpty();
-        Branch main = branches.findByNameIgnoreCase("Main").orElseGet(() -> {
-            Branch b = new Branch();
-            b.setName("Main");
-            b.setCode("MAIN");
-            return branches.save(b);
-        });
-        if (main.getCode() == null || main.getCode().isBlank()) {
-            main.setCode("MAIN");
-            main = branches.save(main);
-        }
-        if (freshInstall) {
-            Branch b = new Branch();
-            b.setName("Lekki Campus");
-            b.setCode("LEK");
-            b.setPhone("+234 800 000 0000");
-            b.setEmail("lekki@meridian.example");
-            b.setAddress("Lekki-Epe Expressway");
-            b.setCity("Lagos");
-            b.setState("Lagos");
-            b.setCountry("Nigeria");
-            b.setActive(true);
-            branches.save(b);
-        }
-        Branch lekki = branches.findByNameIgnoreCase("Lekki Campus").orElse(null);
-        em.createQuery("update User u set u.branchId = :id where u.branchId is null and u.role <> :sa")
-                .setParameter("id", main.getId()).setParameter("sa", Role.SUPERADMIN).executeUpdate();
-        em.createQuery("update ClassRoom c set c.branchId = :id where c.branchId is null")
-                .setParameter("id", main.getId()).executeUpdate();
-        em.createQuery("update FeeStructure f set f.branchId = :id where f.branchId is null")
-                .setParameter("id", main.getId()).executeUpdate();
-        em.createQuery("update PrefectAssignment a set a.branchId = :id where a.branchId is null")
-                .setParameter("id", main.getId()).executeUpdate();
-        // Give the demo branch a small, deterministic sample of existing school data so
-        // switching branches immediately shows a different dataset. Never move it again
-        // once Lekki already owns a class/student.
-        if (lekki != null) {
-            Long lekkiClasses = em.createQuery("select count(c) from ClassRoom c where c.branchId = :id", Long.class)
-                    .setParameter("id", lekki.getId()).getSingleResult();
-            if (lekkiClasses == 0) {
-                var classIds = em.createQuery("select c.id from ClassRoom c order by c.id", Long.class)
-                        .setMaxResults(1).getResultList();
-                if (!classIds.isEmpty()) em.createQuery("update ClassRoom c set c.branchId = :branch where c.id = :id")
-                        .setParameter("branch", lekki.getId()).setParameter("id", classIds.get(0)).executeUpdate();
+        // "Main" is only a fallback owner for rows that predate branches. It is created on a database
+        // with no branches at all; once branches exist (the seed creates Ejigbo and Lekki) nothing is
+        // invented, and rows without a branch are left alone.
+        Branch main = branches.count() == 0
+                ? branches.save(newMainBranch())
+                : branches.findByNameIgnoreCase("Main").orElse(null);
+        if (main != null) {
+            if (main.getCode() == null || main.getCode().isBlank()) {
+                main.setCode("MAIN");
+                main = branches.save(main);
             }
-            Long lekkiStudents = em.createQuery("select count(s) from Student s where s.user.branchId = :id", Long.class)
-                    .setParameter("id", lekki.getId()).getSingleResult();
-            if (lekkiStudents == 0) {
-                var studentUserIds = em.createQuery("select s.user.id from Student s order by s.id", Long.class)
-                        .setMaxResults(1).getResultList();
-                if (!studentUserIds.isEmpty()) em.createQuery("update User u set u.branchId = :branch where u.id = :id")
-                        .setParameter("branch", lekki.getId()).setParameter("id", studentUserIds.get(0)).executeUpdate();
-            }
+            em.createQuery("update User u set u.branchId = :id where u.branchId is null and u.role <> :sa")
+                    .setParameter("id", main.getId()).setParameter("sa", Role.SUPERADMIN).executeUpdate();
+            em.createQuery("update ClassRoom c set c.branchId = :id where c.branchId is null")
+                    .setParameter("id", main.getId()).executeUpdate();
+            em.createQuery("update FeeStructure f set f.branchId = :id where f.branchId is null")
+                    .setParameter("id", main.getId()).executeUpdate();
+            em.createQuery("update PrefectAssignment a set a.branchId = :id where a.branchId is null")
+                    .setParameter("id", main.getId()).executeUpdate();
         }
         Long existing = em.createQuery("select count(u) from User u where u.role = :sa", Long.class)
                 .setParameter("sa", Role.SUPERADMIN).getSingleResult();
@@ -143,6 +107,13 @@ public class BranchBootstrap {
         }
     }
 
+    private Branch newMainBranch() {
+        Branch b = new Branch();
+        b.setName("Main");
+        b.setCode("MAIN");
+        return b;
+    }
+
     private void migrateStaffNumbers() {
         var rows = jdbc.queryForList("""
                 select s.id, s.staff_no, coalesce(b.code, 'MAIN') as branch_code
@@ -162,8 +133,8 @@ public class BranchBootstrap {
             branchCode = branchCode.trim().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
             if (branchCode.isBlank()) branchCode = "MAIN";
             Matcher current = currentNumber.matcher(existing);
-            if (current.matches() && current.group(2).equalsIgnoreCase(branchCode)) {
-                String group = current.group(1) + branchCode;
+            if (current.matches() && (current.group(2).equalsIgnoreCase(branchCode) || isBranchCode(current.group(2)))) {
+                String group = current.group(1) + current.group(2).toUpperCase(Locale.ROOT);
                 int serial = Integer.parseInt(current.group(3));
                 highestByGroup.merge(group, serial, Math::max);
             } else {
@@ -190,6 +161,12 @@ public class BranchBootstrap {
             String next = "STF" + group + String.format(Locale.ROOT, "%04d", serial);
             jdbc.update("update staff set staff_no = ? where id = ?", next, id);
         }
+    }
+
+    /** A transferred staff member keeps the number issued by an earlier branch. */
+    private boolean isBranchCode(String code) {
+        return branches.findAll().stream().anyMatch(b -> b.getCode() != null
+                && b.getCode().replaceAll("[^A-Za-z0-9]", "").equalsIgnoreCase(code));
     }
 
     private String nextSuperAdminStaffNo(String branchCode) {

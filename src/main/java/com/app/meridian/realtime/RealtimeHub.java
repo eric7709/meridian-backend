@@ -1,6 +1,7 @@
 package com.app.meridian.realtime;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
@@ -85,6 +86,19 @@ public class RealtimeHub {
     static boolean reachesRole(Role subscriberRole, long subscriberBranch, Role role, Long eventBranch) {
         return subscriberRole == role
                 && (subscriberBranch == 0 || (eventBranch != null && subscriberBranch == eventBranch));
+    }
+
+    /**
+     * Users holding any of these roles in the given branch, plus unrestricted (superadmin) streams.
+     * A {@code null} branch means a school-wide event: every branch is reached.
+     */
+    public void sendToRoles(Collection<Role> roles, Long branchId, String event, Object data) {
+        send(s -> reachesRoles(s.role(), s.branchId(), roles, branchId), event, data);
+    }
+
+    static boolean reachesRoles(Role subscriberRole, long subscriberBranch, Collection<Role> roles, Long eventBranch) {
+        return roles.contains(subscriberRole)
+                && (eventBranch == null || subscriberBranch == 0 || subscriberBranch == eventBranch);
     }
 
     /** For events that carry nothing branch-specific. Never use it for a branch's own records. */

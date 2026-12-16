@@ -72,7 +72,7 @@ public class User extends BaseEntity implements com.app.meridian.branch.BranchSt
     @Column(name = "last_login_at", nullable = true)
     private LocalDateTime lastLoginAt;
 
-    /** Photo or avatar URL — Cloudinary when it is configured, /uploads/… otherwise. */
+    /** Photo or avatar URL: a Cloudinary link the frontend uploaded. */
     @Column(name = "image_url", nullable = true, length = 512)
     private String imageUrl;
 

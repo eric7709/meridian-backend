@@ -37,7 +37,7 @@ public class SecurityConfig {
             "/api/meridian/auth/logout",
             "/api/meridian/auth/forgot-password",
             "/api/meridian/auth/reset-password",
-            "/ws/**", "/h2-console/**", "/uploads/**",
+            "/ws/**", "/h2-console/**",
             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/actuator/health"
     };
 
