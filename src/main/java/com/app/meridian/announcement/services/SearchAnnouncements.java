@@ -37,6 +37,7 @@ public class SearchAnnouncements {
     private static final Map<String, String> RELATED_SORT_ALIASES = Map.of();
 
     private final AnnouncementRepository announcementRepository;
+    private final StudentLeaders studentLeaders;
 
     @Transactional(readOnly = true)
     public Page<Announcement> search(AnnouncementSearchCriteria criteria) {
@@ -91,6 +92,7 @@ public class SearchAnnouncements {
                     visible.add(AnnouncementAudience.TEACHER);
                 } else if (SecurityUtils.role() == Role.STUDENT) {
                     visible.add(AnnouncementAudience.STUDENT);
+                    visible.addAll(studentLeaders.audiencesOf(SecurityUtils.userId()));
                 }
                 Subquery<Long> addressed = query.subquery(Long.class);
                 Root<Announcement> other = addressed.from(Announcement.class);

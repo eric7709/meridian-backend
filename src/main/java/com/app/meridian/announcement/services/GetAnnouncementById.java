@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class GetAnnouncementById {
 
     private final AnnouncementRepository announcementRepository;
+    private final StudentLeaders studentLeaders;
 
     @Transactional(readOnly = true)
     public Announcement get(Long id) {
@@ -34,6 +35,7 @@ public class GetAnnouncementById {
         return audience == AnnouncementAudience.ALL
                 || (audience == AnnouncementAudience.TEACHER && role == Role.TEACHER)
                 || (audience == AnnouncementAudience.STUDENT && role == Role.STUDENT)
+                || (role == Role.STUDENT && studentLeaders.audiencesOf(SecurityUtils.userId()).contains(audience))
                 || (audience == AnnouncementAudience.SPECIFIC
                         && a.getRecipients().stream().anyMatch(u -> u.getId().equals(SecurityUtils.userId())));
     }

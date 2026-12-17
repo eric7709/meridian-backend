@@ -29,7 +29,8 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Averages and class positions are recomputed from approved sheets only, every time a sheet is
- * approved. Ties share a position.
+ * approved (so only an admin approving a sheet triggers it; teachers never compute). Each subject
+ * counts once per student even when two teachers share it. Ties share a position.
  */
 @Service
 @RequiredArgsConstructor
@@ -50,28 +51,38 @@ public class ComputeTermReports {
         if (roster.isEmpty()) {
             throw new BadRequestException("This class has no students enrolled for the session");
         }
-        List<ResultSheet> approved = resultSheetRepository
-                .findByAssignmentClassRoomIdAndTermIdAndStatus(classId, term.getId(), ResultSheetStatus.APPROVED);
-        List<Score> scores = approved.isEmpty() ? List.of()
-                : scoreRepository.findBySheetIdIn(approved.stream().map(ResultSheet::getId).toList());
-        Map<Long, Double> averages = new HashMap<>();
+        // Latest approval last, so when two teachers both scored the same student in a subject the
+        // most recently approved score is the one that counts.
+        List<ResultSheet> approved = new ArrayList<>(resultSheetRepository
+                .findByAssignmentClassRoomIdAndTermIdAndStatus(classId, term.getId(), ResultSheetStatus.APPROVED));
+        approved.sort(Comparator.comparing(ResultSheet::getReviewedAt,
+                Comparator.nullsFirst(Comparator.<java.time.LocalDateTime>naturalOrder())));
+        Map<Long, List<Score>> scoresBySheet = new HashMap<>();
+        if (!approved.isEmpty()) {
+            for (Score score : scoreRepository.findBySheetIdIn(approved.stream().map(ResultSheet::getId).toList())) {
+                scoresBySheet.computeIfAbsent(score.getSheet().getId(), key -> new ArrayList<>()).add(score);
+            }
+        }
         Map<Long, Student> students = new HashMap<>();
         for (Enrollment enrollment : roster) {
             students.put(enrollment.getStudent().getId(), enrollment.getStudent());
         }
-        for (Score score : scores) {
-            if (score.getTotal() == null || !students.containsKey(score.getStudent().getId())) {
-                continue;
+        // student -> subject -> total. A subject taught by two teachers has two sheets, but it still
+        // counts once per student; splitting a class between them works too (each student is scored once).
+        Map<Long, Map<Long, Double>> totalsBySubject = new HashMap<>();
+        for (ResultSheet sheet : approved) {
+            Long subjectId = sheet.getAssignment().getSubject().getId();
+            for (Score score : scoresBySheet.getOrDefault(sheet.getId(), List.of())) {
+                Long studentId = score.getStudent().getId();
+                if (score.getTotal() == null || !students.containsKey(studentId)) {
+                    continue;
+                }
+                totalsBySubject.computeIfAbsent(studentId, key -> new HashMap<>()).put(subjectId, score.getTotal());
             }
-            averages.merge(score.getStudent().getId(), score.getTotal(), Double::sum);
         }
-        Map<Long, Integer> subjectCounts = new HashMap<>();
-        for (Score score : scores) {
-            if (score.getTotal() != null && students.containsKey(score.getStudent().getId())) {
-                subjectCounts.merge(score.getStudent().getId(), 1, Integer::sum);
-            }
-        }
-        averages.replaceAll((studentId, sum) -> round(sum / subjectCounts.get(studentId)));
+        Map<Long, Double> averages = new HashMap<>();
+        totalsBySubject.forEach((studentId, perSubject) -> averages.put(studentId,
+                round(perSubject.values().stream().mapToDouble(Double::doubleValue).sum() / perSubject.size())));
         List<Map.Entry<Long, Double>> ranked = new ArrayList<>(averages.entrySet());
         ranked.sort(Map.Entry.<Long, Double>comparingByValue(Comparator.reverseOrder()));
         Map<Long, Integer> positions = new HashMap<>();

@@ -39,6 +39,20 @@ public class DeleteTeachingAssignment {
                     "This assignment already has result sheets with scores, so it can't be deleted.");
         }
 
+        clearTimetable(id);
+
+        teachingAssignmentRepository.delete(assignment);
+        teachingAssignmentEvents.broadcastDeleted(id);
+    }
+
+    /**
+     * Takes an assignment off the timetable without deleting it: slots where it is the only teacher
+     * are removed, and where a co-teacher exists they take the lesson over. Used on its own when a
+     * teacher is transferred but the assignment has to stay because result sheets point at it.
+     */
+    @Transactional
+    public void clearTimetable(Long id) {
+        ValidationUtils.requireNonNull(id, "TeachingAssignment ID");
         for (TimetableSlot slot : timetableSlotRepository.findAllUsingAssignment(id)) {
             slot.getAdditionalAssignments().removeIf(a -> id.equals(a.getId()));
             if (id.equals(slot.getAssignment().getId())) {
@@ -56,8 +70,5 @@ public class DeleteTeachingAssignment {
             }
         }
         timetableSlotRepository.flush();
-
-        teachingAssignmentRepository.delete(assignment);
-        teachingAssignmentEvents.broadcastDeleted(id);
     }
 }

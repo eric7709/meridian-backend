@@ -17,7 +17,8 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * The role-wide part of the feed (cached): students see ALL + STUDENT, teachers ALL + TEACHER, admins
- * every group announcement. Announcements addressed to specific people are per user and are added by
+ * every group announcement. Prefect / class captain announcements depend on the person, so they are
+ * added per user by {@link GetAnnouncementFeedForUser}. Announcements addressed to specific people are per user and are added by
  * {@link GetAnnouncementFeedForUser}, so nothing person-specific lands in this cache.
  */
 @Service
@@ -32,7 +33,8 @@ public class GetAnnouncementFeed {
     public List<AnnouncementResponseDTO> get(Role role) {
         List<AnnouncementAudience> audiences;
         if (role == Role.ADMIN || role == Role.IT_SUPPORT) {
-            audiences = List.of(AnnouncementAudience.ALL, AnnouncementAudience.STUDENT, AnnouncementAudience.TEACHER);
+            audiences = List.of(AnnouncementAudience.ALL, AnnouncementAudience.STUDENT, AnnouncementAudience.TEACHER,
+                    AnnouncementAudience.PREFECTS, AnnouncementAudience.CLASS_CAPTAINS, AnnouncementAudience.STUDENT_LEADERS);
         } else if (role == Role.TEACHER) {
             audiences = List.of(AnnouncementAudience.ALL, AnnouncementAudience.TEACHER);
         } else {

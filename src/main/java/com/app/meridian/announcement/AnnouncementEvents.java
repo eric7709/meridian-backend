@@ -6,6 +6,7 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 import com.app.meridian.announcement.enums.AnnouncementAudience;
+import com.app.meridian.announcement.services.StudentLeaders;
 import com.app.meridian.realtime.RealtimeHub;
 import com.app.meridian.user.User;
 import com.app.meridian.user.enums.Role;
@@ -32,6 +33,7 @@ public class AnnouncementEvents {
     private static final Set<Role> MANAGERS = EnumSet.of(Role.ADMIN, Role.IT_SUPPORT, Role.SUPERADMIN);
 
     private final RealtimeHub realtimeHub;
+    private final StudentLeaders studentLeaders;
 
     public void broadcastCreated(Announcement announcement) {
         publish("created", announcement, true);
@@ -66,6 +68,9 @@ public class AnnouncementEvents {
             case TEACHER -> roles.addAll(EnumSet.of(Role.TEACHER, Role.PRINCIPAL));
             case SPECIFIC -> announcement.getRecipients()
                     .forEach(recipient -> realtimeHub.sendToUser(recipient.getId(), "announcement", event));
+            // Not every student: only the prefects / class captains it is meant for.
+            case PREFECTS, CLASS_CAPTAINS, STUDENT_LEADERS -> studentLeaders.userIds(announcement.getAudience(), branchId)
+                    .forEach(userId -> realtimeHub.sendToUser(userId, "announcement", event));
         }
         realtimeHub.sendToRoles(roles, branchId, "announcement", event);
     }

@@ -27,6 +27,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String PREFIX = "Bearer ";
 
     private final JwtService jwtService;
+    private final UserBranchLookup userBranchLookup;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -43,6 +44,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     // Only a superadmin may choose a branch; the header is ignored for everyone else.
                     String chosen = request.getHeader("X-Branch-Id");
                     branchId = chosen != null && chosen.matches("[1-9][0-9]{0,17}") ? Long.parseLong(chosen) : 0;
+                } else {
+                    // The token's branch is a snapshot from sign-in; after a transfer the database is right.
+                    branchId = userBranchLookup.current(Long.valueOf(claims.getSubject()), branchId);
                 }
                 // A superadmin passes every ADMIN check, plus SUPERADMIN ones.
                 UserPrincipal principal = new UserPrincipal(

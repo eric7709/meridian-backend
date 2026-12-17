@@ -73,6 +73,8 @@ public class GetStudentResults {
         }
         List<StudentTermResultDTO> results = new ArrayList<>();
         List<Double> averages = new ArrayList<>();
+        // The student's own scores, wherever they were sat (see termResult).
+        List<Score> myScores = scoreRepository.findByStudentId(student.getId());
         for (Term t : scope) {
             if (ownRecord) {
                 if (fullYear) {
@@ -84,7 +86,7 @@ public class GetStudentResults {
                     visibilityGate.requireStudentVisible(t);
                 }
             }
-            StudentTermResultDTO termResult = termResult(student, session, t);
+            StudentTermResultDTO termResult = termResult(student, session, t, myScores);
             if (termResult != null) {
                 results.add(termResult);
                 if (termResult.average() != null) {
@@ -98,47 +100,51 @@ public class GetStudentResults {
                 session.getLabel(), fullYear ? "FULL_YEAR" : scope.get(0).getName().name(), overall, results);
     }
 
-    private StudentTermResultDTO termResult(Student student, AcademicSession session, Term term) {
+    private StudentTermResultDTO termResult(Student student, AcademicSession session, Term term, List<Score> myScores) {
         Enrollment enrollment = enrollmentRepository
                 .findByStudentIdAndSessionId(student.getId(), session.getId()).orElse(null);
-        if (enrollment == null) {
+        Long currentClassId = enrollment == null ? null : enrollment.getClassRoom().getId();
+        // Found through the student's own scores, not through their current class. After a transfer the
+        // enrollment points at the new class, but earlier terms were sat in the old one, so looking only
+        // at the current class's sheets made those results disappear.
+        List<Score> mine = myScores.stream()
+                .filter(score -> score.getTotal() != null)
+                .filter(score -> score.getSheet().getStatus() == ResultSheetStatus.APPROVED
+                        && term.getId().equals(score.getSheet().getTerm().getId()))
+                .toList();
+        if (mine.isEmpty()) {
             return null;
         }
-        List<ResultSheet> sheets = resultSheetRepository.findByAssignmentClassRoomIdAndTermIdAndStatus(
-                enrollment.getClassRoom().getId(), term.getId(), ResultSheetStatus.APPROVED);
-        if (sheets.isEmpty()) {
-            return null;
-        }
-        List<Score> allScores = scoreRepository.findBySheetIdIn(sheets.stream().map(ResultSheet::getId).toList());
-        Map<Long, List<Score>> bySheet = allScores.stream()
-                .collect(Collectors.groupingBy(score -> score.getSheet().getId()));
         List<StudentSubjectScoreDTO> subjects = new ArrayList<>();
-        for (ResultSheet sheet : sheets) {
-            List<Score> sheetScores = bySheet.getOrDefault(sheet.getId(), List.of()).stream()
-                    .filter(score -> score.getTotal() != null)
-                    .toList();
-            Score mine = sheetScores.stream()
-                    .filter(score -> score.getStudent().getId().equals(student.getId()))
-                    .findFirst().orElse(null);
-            if (mine == null) {
-                continue;
+        for (Score score : mine) {
+            ResultSheet sheet = score.getSheet();
+            Double classAverage = null;
+            Integer position = null;
+            // Class average and position only make sense against the classmates the student sat with.
+            // For a sheet from a class they have since left, those scores are not theirs to compare.
+            if (sheet.getAssignment().getClassRoom().getId().equals(currentClassId)) {
+                List<Score> sheetScores = scoreRepository.findBySheetId(sheet.getId()).stream()
+                        .filter(other -> other.getTotal() != null)
+                        .toList();
+                Score own = sheetScores.stream()
+                        .filter(other -> other.getStudent().getId().equals(student.getId()))
+                        .findFirst().orElse(null);
+                classAverage = sheetScores.isEmpty() ? null
+                        : Math.round(sheetScores.stream().mapToDouble(Score::getTotal).average().orElse(0) * 100.0) / 100.0;
+                if (own != null) {
+                    List<Score> ranked = sheetScores.stream()
+                            .sorted(Comparator.comparing(Score::getTotal).reversed())
+                            .toList();
+                    position = ranked.indexOf(own) + 1;
+                }
             }
-            Double classAverage = sheetScores.isEmpty() ? null
-                    : Math.round(sheetScores.stream().mapToDouble(Score::getTotal).average().orElse(0) * 100.0) / 100.0;
-            List<Score> ranked = sheetScores.stream()
-                    .sorted(Comparator.comparing(Score::getTotal).reversed())
-                    .toList();
-            int position = ranked.indexOf(mine) + 1;
             subjects.add(new StudentSubjectScoreDTO(
                     sheet.getAssignment().getSubject().getId(),
                     sheet.getAssignment().getSubject().getName(),
                     sheet.getAssignment().getSubject().getCode(),
-                    mine.getCa(), mine.getExam(), mine.getTotal(),
-                    mine.getGrade() == null ? null : mine.getGrade().getGrade(),
-                    mine.getRemark(), classAverage, position));
-        }
-        if (subjects.isEmpty()) {
-            return null;
+                    score.getCa(), score.getExam(), score.getTotal(),
+                    score.getGrade() == null ? null : score.getGrade().getGrade(),
+                    score.getRemark(), classAverage, position));
         }
         subjects.sort(Comparator.comparing(StudentSubjectScoreDTO::subjectName, String.CASE_INSENSITIVE_ORDER));
         TermReport report = termReportRepository.findByStudentIdAndTermId(student.getId(), term.getId())
