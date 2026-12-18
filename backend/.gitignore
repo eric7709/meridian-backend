@@ -1,0 +1,10 @@
+target/
+uploads/
+*.log
+.idea/
+*.iml
+.vscode/
+
+# generator bytecode
+__pycache__/
+.env
